@@ -1,0 +1,127 @@
+<style>
+.customer-metrics{grid-template-columns:repeat(4,minmax(150px,1fr))}
+.customer-filters{display:grid;grid-template-columns:repeat(4,minmax(145px,1fr))}
+.customer-filters input,.customer-filters select{width:100%;min-width:0}
+.customer-actions{display:flex;gap:6px;flex-wrap:wrap}
+.customer-actions button{min-height:36px;padding:7px 10px;font-size:12px}
+.customer-disabled{color:#a22b35;background:#ffeaec}
+.customer-active{color:#12683e;background:#e4f6ec}
+#customerDetailDialog{width:min(900px,calc(100% - 28px));max-height:88vh;border:1px solid var(--line);border-radius:15px;padding:0;box-shadow:0 24px 80px #101d3680;color:var(--ink)}
+#customerDetailDialog::backdrop{background:#101d3688}
+.customer-detail-body{padding:20px 22px;overflow:auto}
+.customer-detail-body h3{margin:22px 0 10px}
+.customer-detail-body table{min-width:620px}
+@media(max-width:1000px){.customer-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.customer-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.customer-filters{grid-template-columns:1fr}.customer-detail-body{padding:15px}}
+</style>
+<section class="panel" id="customer-management">
+  <h2>Customer Management</h2>
+  <p class="muted">Registered customer accounts, order activity, and stored account activity. Passwords and password hashes are never shown.</p>
+  <div class="cards customer-metrics">
+    <article class="card"><p>Total Registered Customers</p><h2 id="customersTotal">--</h2></article>
+    <article class="card"><p>Active Customers</p><h2 id="customersActive">--</h2></article>
+    <article class="card"><p>Customers With Orders</p><h2 id="customersWithOrders">--</h2></article>
+    <article class="card"><p>Customers Without Orders</p><h2 id="customersWithoutOrders">--</h2></article>
+  </div>
+  <div class="filters customer-filters">
+    <input id="customerNameFilter" type="search" placeholder="Customer name">
+    <input id="customerUsernameFilter" type="search" placeholder="Username">
+    <input id="customerEmailFilter" type="search" placeholder="Email">
+    <input id="customerStartDate" type="date" aria-label="Registered from">
+    <input id="customerEndDate" type="date" aria-label="Registered through">
+    <select id="customerActivityFilter"><option value="">All order activity</option><option value="with_orders">With orders</option><option value="without_orders">Without orders</option></select>
+    <select id="customerStatusFilter"><option value="">All account statuses</option><option value="active">Active</option><option value="disabled">Disabled</option></select>
+    <select id="customerSort"><option value="created_at">Registration date</option><option value="id">Customer ID</option><option value="full_name">Full name</option><option value="username">Username</option><option value="email">Email</option><option value="order_count">Order count</option><option value="status">Account status</option></select>
+    <select id="customerDirection"><option value="desc">Descending</option><option value="asc">Ascending</option></select>
+    <select id="customerPageSize"><option value="10">10 per page</option><option value="25" selected>25 per page</option><option value="50">50 per page</option><option value="100">100 per page</option></select>
+    <button onclick="loadCustomers(1)">Apply Filters</button>
+    <button class="secondary" onclick="resetCustomerFilters()">Reset</button>
+  </div>
+  <p id="customerNotice" class="muted" role="status" aria-live="polite"></p>
+  <div class="table-wrap">
+    <table><thead><tr><th>Customer ID</th><th>Full Name</th><th>Username</th><th>Email</th><th>Registration Date</th><th>Order Count</th><th>Account Status</th><th>Actions</th></tr></thead>
+      <tbody id="customerRows"><tr><td colspan="8">Loading customer accounts…</td></tr></tbody>
+    </table>
+  </div>
+  <div class="pager"><button class="secondary" id="customersPrev" onclick="loadCustomers(customerPage-1)">Previous</button><span id="customersPageInfo" class="muted">Page 1</span><button class="secondary" id="customersNext" onclick="loadCustomers(customerPage+1)">Next</button></div>
+</section>
+<dialog id="customerDetailDialog" aria-labelledby="customerDetailTitle">
+  <div class="detail-head"><h2 id="customerDetailTitle">Customer details</h2><button class="secondary" onclick="document.getElementById('customerDetailDialog').close()">Close</button></div>
+  <div class="customer-detail-body" id="customerDetailBody"></div>
+</dialog>
+<script>
+const customerFilterIds=['customerNameFilter','customerUsernameFilter','customerEmailFilter','customerStartDate','customerEndDate','customerActivityFilter','customerStatusFilter','customerSort','customerDirection','customerPageSize'];
+let customerPage=1;
+const customerEscapeText=value=>String(value??'—');
+function addCustomerField(parent,label,value){const field=document.createElement('div');field.className='detail-field';const title=document.createElement('small');title.textContent=label;const text=document.createElement('strong');text.textContent=customerEscapeText(value);field.append(title,text);parent.appendChild(field)}
+async function loadCustomers(page=customerPage){
+  const body=document.getElementById('customerRows'),params=new URLSearchParams({page:String(page),per_page:document.getElementById('customerPageSize').value,sort:document.getElementById('customerSort').value,direction:document.getElementById('customerDirection').value});
+  for(const [key,id] of [['name','customerNameFilter'],['username','customerUsernameFilter'],['email','customerEmailFilter'],['start_date','customerStartDate'],['end_date','customerEndDate'],['activity','customerActivityFilter'],['status','customerStatusFilter']]){const value=document.getElementById(id).value.trim();if(value)params.set(key,value)}
+  body.innerHTML='<tr><td colspan="8">Loading customer accounts…</td></tr>';
+  try{
+    const response=await fetch('/api/admin/customers?'+params),data=await response.json();
+    if(!response.ok)throw Error(data.error||'Unable to load customer accounts.');
+    customerPage=data.page;
+    for(const [key,id] of [['total','customersTotal'],['active','customersActive'],['with_orders','customersWithOrders'],['without_orders','customersWithoutOrders']])document.getElementById(id).textContent=data.summary[key].toLocaleString();
+    document.getElementById('customerNotice').textContent=data.total_records+' matching customers';
+    document.getElementById('customersPageInfo').textContent=data.total_records?`Page ${data.page} of ${data.total_pages} · ${data.total_records} customers`:'No matching customers';
+    document.getElementById('customersPrev').disabled=data.page<=1;document.getElementById('customersNext').disabled=data.page>=data.total_pages;
+    body.replaceChildren();
+    if(!data.customers.length){body.innerHTML='<tr><td colspan="8">No customer accounts match these filters.</td></tr>';return}
+    for(const customer of data.customers){
+      const row=document.createElement('tr');
+      for(const value of [customer.id,customer.full_name,customer.username,customer.email,customer.created_at,customer.order_count]){const cell=document.createElement('td');cell.textContent=customerEscapeText(value);row.appendChild(cell)}
+      const status=document.createElement('td'),badge=document.createElement('span');badge.className='status-badge '+(customer.is_active?'customer-active':'customer-disabled');badge.textContent=customer.is_active?'Active':'Disabled';status.appendChild(badge);row.appendChild(status);
+      const actions=document.createElement('td'),wrap=document.createElement('div');wrap.className='customer-actions';
+      const details=document.createElement('button');details.className='secondary';details.textContent='Details';details.addEventListener('click',()=>showCustomerDetails(customer.id));wrap.appendChild(details);
+      const toggle=document.createElement('button');toggle.textContent=customer.is_active?'Disable':'Enable';toggle.addEventListener('click',()=>setCustomerStatus(customer.id,customer.is_active?'disabled':'active'));wrap.appendChild(toggle);
+      actions.appendChild(wrap);row.appendChild(actions);body.appendChild(row);
+    }
+  }catch(error){document.getElementById('customerNotice').textContent=error.message;body.innerHTML='<tr><td colspan="8">Unable to load customer accounts.</td></tr>'}
+}
+async function setCustomerStatus(id,status){
+  if(!await SmartWareDialog.confirm({title:status==='disabled'?'Disable customer account':'Enable customer account',message:`${status==='disabled'?'Disable':'Enable'} customer account ${id}?`,confirmText:status==='disabled'?'Disable account':'Enable account',danger:status==='disabled',tone:status==='disabled'?'warning':'info'}))return;
+  try{
+    const response=await fetch('/api/admin/customers/'+encodeURIComponent(id)+'/status',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify({status})}),data=await response.json();
+    if(!response.ok)throw Error(data.error||'Unable to update account status.');
+    document.getElementById('customerNotice').textContent=`Customer ${id} account ${data.status}.`;
+    await loadCustomers();
+    if(document.getElementById('customerDetailDialog').open)await showCustomerDetails(id);
+  }catch(error){document.getElementById('customerNotice').textContent=error.message}
+}
+async function showCustomerDetails(id){
+  const dialog=document.getElementById('customerDetailDialog'),body=document.getElementById('customerDetailBody');body.textContent='Loading customer details…';
+  try{
+    const response=await fetch('/api/admin/customers/'+encodeURIComponent(id)),data=await response.json();
+    if(!response.ok)throw Error(data.error||'Unable to load customer details.');
+    const customer=data.customer;document.getElementById('customerDetailTitle').textContent=`Customer ${customer.id} details`;body.replaceChildren();
+    const profile=document.createElement('div');profile.className='detail-grid';
+    for(const [label,value] of [['Full name',customer.full_name],['Username',customer.username],['Email',customer.email],['Customer ID',customer.id],['Registered',customer.created_at],['Account status',customer.status]])addCustomerField(profile,label,value);
+    body.appendChild(profile);
+    const summary=document.createElement('div');summary.className='cards customer-metrics';
+    for(const [label,value] of [['Total orders',data.order_summary.total],['Pending',data.order_summary.pending],['Approved',data.order_summary.approved],['Rejected',data.order_summary.rejected],['Confirmed',data.order_summary.confirmed],['Cancelled',data.order_summary.cancelled]]){const card=document.createElement('article');card.className='card';const title=document.createElement('p');title.textContent=label;const count=document.createElement('h2');count.textContent=String(value);card.append(title,count);summary.appendChild(card)}
+    body.appendChild(summary);
+    const statusButton=document.createElement('button');statusButton.textContent=customer.is_active?'Disable account':'Enable account';statusButton.addEventListener('click',()=>setCustomerStatus(customer.id,customer.is_active?'disabled':'active'));body.appendChild(statusButton);
+    const orderTitle=document.createElement('h3');orderTitle.textContent='Order history';body.appendChild(orderTitle);
+    if(!data.orders.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='No orders are recorded for this customer.';body.appendChild(empty)}
+    else{
+      const wrap=document.createElement('div');wrap.className='table-wrap';const table=document.createElement('table'),head=document.createElement('thead'),header=document.createElement('tr');
+      for(const label of ['Order ID','Product','Product ID','Store','Quantity','Order date','Status','Updated']){const th=document.createElement('th');th.textContent=label;header.appendChild(th)}head.appendChild(header);table.appendChild(head);
+      const rows=document.createElement('tbody');
+      for(const order of data.orders){const row=document.createElement('tr');for(const value of [order.order_id,order.product_name,order.product_id,order.store_id,order.requested_quantity,order.order_date,order.status,order.updated_at]){const cell=document.createElement('td');cell.textContent=customerEscapeText(value);row.appendChild(cell)}rows.appendChild(row)}
+      table.appendChild(rows);wrap.appendChild(table);body.appendChild(wrap);
+    }
+    const activityTitle=document.createElement('h3');activityTitle.textContent='Recorded account activity';body.appendChild(activityTitle);
+    const activity=document.createElement('ul');activity.className='history-list';
+    const registered=document.createElement('li');registered.textContent=`Account registered · ${customer.created_at}`;activity.appendChild(registered);
+    for(const event of data.activity.order_events){const item=document.createElement('li');item.textContent=`Order ${event.order_id} · ${event.from_status||'Created'} → ${event.to_status} · ${event.changed_at}${event.actor_username?' · by '+event.actor_username:''}${event.note?' · '+event.note:''}`;activity.appendChild(item)}
+    for(const notification of data.activity.notifications){const item=document.createElement('li');item.textContent=`Notification · ${notification.title} · ${notification.created_at} · ${notification.is_read?'Read':'Unread'}`;activity.appendChild(item)}
+    if(!data.activity.order_events.length&&!data.activity.notifications.length){const item=document.createElement('li');item.textContent='No order events or notifications are recorded.';activity.appendChild(item)}
+    body.appendChild(activity);
+    if(!dialog.open)dialog.showModal();
+  }catch(error){body.textContent=error.message;if(!dialog.open)dialog.showModal()}
+}
+function resetCustomerFilters(){for(const id of customerFilterIds)document.getElementById(id).value='';document.getElementById('customerSort').value='created_at';document.getElementById('customerDirection').value='desc';document.getElementById('customerPageSize').value='25';loadCustomers(1)}
+document.getElementById('customerPageSize').addEventListener('change',()=>loadCustomers(1));
+loadCustomers();
+</script>

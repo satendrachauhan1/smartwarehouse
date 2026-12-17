@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f8fafc">
+  <meta name="description" content="SmartWare connects recorded inventory, historical demand, forecasting, allocation decisions and warehouse reporting.">
+  <title>SmartWare | Predictive Demand Intelligence</title>
+  <style>
+    :root{--navy:#101e38;--ink:#182843;--muted:#64748b;--blue:#315efb;--pale:#f3f6fc;--line:#e4eaf3;--white:#fff}
+    *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:88px}body{margin:0;color:var(--ink);font:16px/1.55 Inter,"Segoe UI",Arial,sans-serif;background:#fff}a{color:inherit;text-decoration:none}.wrap{width:min(1160px,calc(100% - 48px));margin:auto}
+    .topbar{height:76px;position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid #e8edf4;display:flex;align-items:center}.nav{display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:inline-flex;align-items:center;gap:10px;color:var(--navy);font-size:21px;font-weight:800;letter-spacing:-.5px}.brandmark{width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,#4778ff,#2449d8);display:grid;place-items:center;color:#fff;font-size:18px;font-weight:900}.brand-word span{color:var(--blue)}.links{display:flex;align-items:center;gap:30px;font-size:14px;font-weight:650;color:#485873}.links a:hover,.links a:focus{color:var(--blue)}.actions{display:flex;align-items:center;gap:12px}.btn{min-height:44px;padding:11px 19px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:750;transition:transform .15s,box-shadow .15s}.btn:hover{transform:translateY(-1px)}.btn-primary{background:var(--blue);color:#fff;box-shadow:0 8px 18px #315efb2c}.btn-outline{border:1px solid #d8e0ed;color:var(--navy);background:white}
+    .hero{position:relative;overflow:hidden;background:radial-gradient(ellipse at 80% 30%,#dbe6ff 0,transparent 38%),linear-gradient(115deg,#f7f9ff,#eef3ff 65%,#f9fbff);padding:92px 0 86px}.hero-grid{display:grid;grid-template-columns:1.04fr .96fr;align-items:center;gap:64px}.eyebrow{display:inline-flex;align-items:center;gap:8px;color:#3154c8;background:#e7edff;border:1px solid #d9e2ff;border-radius:999px;padding:7px 12px;font-weight:750;font-size:12px;letter-spacing:.04em;text-transform:uppercase}.eyebrow i{width:7px;height:7px;background:#315efb;border-radius:50%}h1{font-size:clamp(42px,5.1vw,64px);line-height:1.05;letter-spacing:-2.7px;color:var(--navy);margin:22px 0 18px;max-width:650px}.lead{font-size:18px;color:#586780;max-width:570px;line-height:1.7;margin:0 0 29px}.hero-buttons{display:flex;gap:13px;flex-wrap:wrap}.hero-note{margin-top:19px;color:#7b879a;font-size:12px}.btn-delivery{background:#087f72;color:#fff;box-shadow:0 8px 18px #087f7228}.btn-delivery:hover{background:#06695f}.visual{min-height:350px;border-radius:22px;background:linear-gradient(145deg,#142746,#203d70);box-shadow:0 28px 70px #152b532c;padding:26px;color:#fff;position:relative;overflow:hidden}.visual:after{content:"";position:absolute;width:240px;height:240px;border:1px solid #ffffff13;border-radius:50%;right:-90px;top:-95px;box-shadow:0 0 0 30px #ffffff08,0 0 0 60px #ffffff05}.visual-head{display:flex;align-items:center;justify-content:space-between;color:#cbd7f0;font-size:12px;position:relative;z-index:1}.live-pill{border:1px solid #ffffff2b;border-radius:99px;padding:5px 9px;font-size:10px;color:#d5e0f7}.flow{display:grid;gap:14px;margin-top:35px;position:relative;z-index:1}.flow-card{border:1px solid #ffffff20;background:#ffffff0c;border-radius:13px;padding:14px 16px;display:flex;align-items:center;gap:14px}.flow-icon{width:38px;height:38px;border-radius:11px;background:#ffffff18;display:grid;place-items:center;color:#91b1ff;font-size:17px;font-weight:800}.flow-copy strong{display:block;font-size:14px}.flow-copy small{color:#bac8e1;font-size:11px}.flow-arrow{color:#91a8d3;text-align:center;font-size:17px;height:7px;line-height:7px}.visual-foot{border-top:1px solid #ffffff20;padding-top:16px;margin-top:19px;color:#bac8e1;font-size:11px;position:relative;z-index:1}
+    section{padding:84px 0}.section-head{text-align:center;max-width:680px;margin:0 auto 42px}.kicker{color:var(--blue);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.section-head h2,.about-copy h2,.contact-copy h2{font-size:clamp(30px,3.3vw,42px);letter-spacing:-1.3px;line-height:1.15;color:var(--navy);margin:12px 0}.section-head p,.about-copy p,.contact-copy p{color:var(--muted);margin:0;line-height:1.75}.features{background:#fff}.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.feature{border:1px solid var(--line);border-radius:15px;padding:24px;background:white;min-height:190px;box-shadow:0 7px 22px #162b4908}.feature-icon{width:42px;height:42px;border-radius:12px;background:#edf2ff;color:#315efb;display:grid;place-items:center;font-weight:850;font-size:18px;margin-bottom:17px}.feature h3{font-size:16px;margin:0 0 8px;color:var(--navy)}.feature p{font-size:13px;line-height:1.65;margin:0;color:var(--muted)}.about{background:var(--pale)}.about-grid{display:grid;grid-template-columns:.9fr 1.1fr;align-items:center;gap:70px}.about-panel{border-radius:18px;background:var(--navy);padding:30px;color:white;min-height:230px;display:flex;flex-direction:column;justify-content:space-between}.about-panel .brand{color:#fff}.about-panel p{color:#c3d0e6;max-width:400px;font-size:15px}.about-panel small{color:#aebdd5;font-size:11px}.about-copy p{margin:14px 0}.contact{background:#fff}.contact-box{display:grid;grid-template-columns:1.1fr .9fr;gap:50px;align-items:center;background:#f6f8fc;border:1px solid var(--line);border-radius:18px;padding:38px}.contact-details{display:grid;gap:13px}.contact-item{padding:15px 17px;border-radius:12px;background:#fff;border:1px solid var(--line)}.contact-item small{display:block;color:#8793a6;font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:750}.contact-item strong{color:var(--navy);font-size:14px;overflow-wrap:anywhere}.contact-item em{display:block;color:#8b96a8;font-size:11px;font-style:normal;margin-top:3px}.footer{background:#101e38;color:#c2cee1;padding:29px 0}.footer-row{display:flex;align-items:center;justify-content:space-between;gap:18px}.footer .brand{color:#fff;font-size:18px}.footer .brandmark{width:29px;height:29px}.footer small{color:#aab8ce}.footer-links{display:flex;gap:20px;font-size:12px}.footer-links a:hover{color:#fff}
+    @media(max-width:900px){.hero{padding:70px 0}.hero-grid{gap:34px}.visual{min-height:320px}.about-grid{gap:35px}.feature-grid{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:680px){.wrap{width:min(100% - 32px,520px)}.topbar{height:auto;min-height:68px;padding:12px 0}.nav{flex-wrap:wrap;gap:12px}.brand{font-size:19px}.brandmark{width:31px;height:31px}.links{order:3;width:100%;justify-content:space-between;gap:8px;border-top:1px solid #edf0f5;padding-top:10px;font-size:12px}.actions{gap:7px}.actions .btn{min-height:38px;padding:8px 11px;font-size:12px}.hero{padding:54px 0 52px}.hero-grid{grid-template-columns:1fr;gap:32px}h1{font-size:43px;letter-spacing:-1.7px;margin-top:17px}.lead{font-size:16px}.visual{min-height:0;padding:20px}.flow{margin-top:24px;gap:10px}.flow-card{padding:11px 12px}.visual-foot{margin-top:15px}section{padding:60px 0}.section-head{margin-bottom:28px}.feature-grid{grid-template-columns:1fr;gap:12px}.feature{min-height:0;padding:20px}.about-grid,.contact-box{grid-template-columns:1fr;gap:25px}.about-panel{min-height:190px;padding:24px}.contact-box{padding:22px}.footer-row{align-items:flex-start;flex-direction:column}.footer-links{flex-wrap:wrap;gap:16px}}
+    @media(min-width:681px) and (max-width:1024px){.links{gap:18px}.hero-grid{grid-template-columns:1fr 1fr}.hero{padding:66px 0}.visual{padding:20px}.about-grid{grid-template-columns:1fr 1fr}}
+    @media(max-width:380px){.wrap{width:calc(100% - 28px)}.links{font-size:11px}.actions .btn{padding:8px 9px}.brand{font-size:18px}h1{font-size:39px}.hero-buttons .btn{flex:1}}
+    /* Homepage motion and navigation polish */
+    .topbar{transition:box-shadow .25s ease,background-color .25s ease}body.public-page .topbar.is-scrolled{background:rgba(255,255,255,.96);box-shadow:0 8px 26px rgba(16,30,56,.08);backdrop-filter:blur(14px)}
+    .links a{position:relative;display:inline-flex;align-items:center;min-height:40px;padding:0 2px;transition:color .2s ease,transform .2s ease}.links a::after{content:"";position:absolute;left:0;right:0;bottom:3px;height:2px;border-radius:2px;background:linear-gradient(90deg,#0d9b8d,#315efb);transform:scaleX(0);transform-origin:left;transition:transform .24s cubic-bezier(.2,.75,.25,1)}.links a:hover,.links a:focus-visible,.links a[aria-current="location"]{color:#087f72;transform:translateY(-1px)}.links a:hover::after,.links a:focus-visible::after,.links a[aria-current="location"]::after{transform:scaleX(1)}
+    .brand{transition:transform .22s ease}.brand:hover{transform:translateY(-1px)}.brandmark{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .25s ease}.brand:hover .brandmark{transform:rotate(-7deg) scale(1.06);box-shadow:0 7px 18px #315efb42}.btn{transition:transform .2s ease,box-shadow .2s ease,background-color .2s ease,border-color .2s ease}.btn:hover{transform:translateY(-2px);box-shadow:0 12px 24px #1828431c}.btn:active{transform:translateY(0) scale(.98)}.btn:focus-visible,.links a:focus-visible{outline:3px solid #69d7c7;outline-offset:3px}
+    .hero .eyebrow{animation:home-fade-up .65s both}.hero h1{animation:home-fade-up .7s .08s both}.hero .lead{animation:home-fade-up .7s .16s both}.hero-buttons{animation:home-fade-up .7s .23s both}.visual{animation:home-fade-in .8s .12s both}.flow-card{transition:transform .22s ease,border-color .22s ease,background .22s ease}.flow-card:hover{transform:translateX(5px);border-color:#7de3d0;background:#ffffff16}.flow-card:nth-child(1){animation:home-fade-up .55s .22s both}.flow-card:nth-child(3){animation:home-fade-up .55s .34s both}.flow-card:nth-child(5){animation:home-fade-up .55s .46s both}
+    .reveal-on-scroll{opacity:0;transform:translateY(18px);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.75,.25,1)}.reveal-on-scroll.is-visible{opacity:1;transform:translateY(0)}.feature,.workflow-step,.contact-item{transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease}.feature:hover,.workflow-step:hover,.contact-item:hover{transform:translateY(-4px);box-shadow:0 16px 34px rgba(16,30,56,.11);border-color:#b8e9e2}
+    @keyframes home-fade-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}@keyframes home-fade-in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.reveal-on-scroll{opacity:1;transform:none}}
+  </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='smartware-theme.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='public-shell.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='landing-intro.css') }}">
+<script>
+  try {
+    const introSeen = sessionStorage.getItem('smartware_intro_seen') === '1';
+    const reduceIntroMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!introSeen && !reduceIntroMotion) document.documentElement.classList.add('smartware-intro-pending');
+    else sessionStorage.setItem('smartware_intro_seen', '1');
+  } catch (_) {
+    // If session storage is unavailable, render the home page without blocking it.
+  }
+</script>
+</head>
+<body class="public-page">
+  <div id="intro-overlay" aria-hidden="true">
+    <button class="intro-skip" type="button" aria-label="Skip SmartWare introduction">Skip Intro</button>
+    <div class="intro-content" role="dialog" aria-modal="true" aria-label="SmartWare is preparing your workspace">
+      <div class="intro-brand">
+        <span class="intro-logo" aria-hidden="true">S</span>
+        <span class="intro-title">SmartWare</span>
+      </div>
+      <section class="intro-pipeline" aria-label="Three step decision pipeline">
+        <div class="intro-pipeline-heading">
+          <div><p>INITIALIZING DECISION PIPELINE</p><h2>3-Step Sync</h2></div>
+          <span class="intro-sync-mark" aria-hidden="true">↻</span>
+        </div>
+        <div class="intro-progress" role="presentation"><span></span></div>
+        <div class="intro-steps">
+          <div class="intro-step intro-step-one">
+            <span class="intro-number">01</span><span class="intro-step-copy"><strong>Review inventory visibility</strong><small>Products, stores &amp; recorded stock</small></span>
+            <svg class="intro-check" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="intro-step intro-step-two">
+            <span class="intro-number">02</span><span class="intro-step-copy"><strong>Understand demand</strong><small>Historical sales &amp; SKU forecasts</small></span>
+            <svg class="intro-check" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="intro-step intro-step-three">
+            <span class="intro-number">03</span><span class="intro-step-copy"><strong>Plan allocation &amp; replenishment</strong><small>Workspace ready</small></span>
+            <svg class="intro-check" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </div>
+      </section>
+      <div class="intro-ready" role="status"><span aria-hidden="true">✓</span> Predictive Demand Intelligence Ready</div>
+    </div>
+  </div>
+  <header class="topbar"><nav class="nav wrap" aria-label="Main navigation">
+    <a class="brand" href="/" aria-label="SmartWare home"><span class="brandmark" aria-hidden="true">S</span><span class="brand-word">Smart<span>Ware</span></span></a>
+    <div class="links"><a href="/" aria-current="location">Home</a><a href="#features">Features</a><a href="#workflow">Workflow</a><a href="#about">About</a><a href="#contact">Contact</a></div>
+    <div class="actions"><a class="btn btn-outline" href="/login">Sign In</a><a class="btn btn-primary" href="/register">Register</a></div>
+  </nav></header>
+  <main>
+    <section class="hero"><div class="wrap hero-grid">
+      <div><span class="eyebrow"><i></i> Warehouse inventory intelligence</span><h1>Predictive Demand Intelligence</h1><p class="lead">Bring product and stock visibility, demand analysis, forecast-led replenishment guidance, and warehouse operations into one clear workspace.</p><div class="hero-buttons"><a class="btn btn-primary" href="/register">Get Started</a><a class="btn btn-outline" href="/login">Sign In</a><a class="btn btn-delivery" href="/delivery-agent/login">Delivery Agent Sign In</a></div><p class="hero-note">Analytics use the configured source datasets. Stock availability is based on recorded snapshots, not a live warehouse feed.</p></div>
+      <div class="visual" aria-label="SmartWare inventory workflow illustration"><div class="visual-head"><strong>Inventory decision workflow</strong><span class="live-pill">Measured data → planning</span></div><div class="flow"><div class="flow-card"><span class="flow-icon">01</span><span class="flow-copy"><strong>Review inventory visibility</strong><small>Products, stores and recorded stock</small></span></div><div class="flow-arrow" aria-hidden="true">↓</div><div class="flow-card"><span class="flow-icon">02</span><span class="flow-copy"><strong>Understand demand</strong><small>Historical sales and SKU forecasts</small></span></div><div class="flow-arrow" aria-hidden="true">↓</div><div class="flow-card"><span class="flow-icon">03</span><span class="flow-copy"><strong>Plan allocation and replenishment</strong><small>Recommendations with stated reasons</small></span></div></div><div class="visual-foot">Order quantities are reserved against recorded stock; the source inventory is not physically updated.</div></div>
+    </div></section>
+    <section class="features" id="features"><div class="wrap"><div class="section-head"><span class="kicker">What SmartWare helps with</span><h2>Useful insight across the inventory workflow</h2><p>Bring demand, stock context and operational decisions together without overstating what the source data can tell you.</p></div><div class="feature-grid">
+      <article class="feature"><div class="feature-icon" aria-hidden="true">↗</div><h3>AI-powered demand forecasting</h3><p>Review SKU-level daily and weekly estimates, with monthly forecasts when historical coverage is sufficient.</p></article>
+      <article class="feature"><div class="feature-icon" aria-hidden="true">◎</div><h3>Intelligent inventory recommendations</h3><p>Use forecast context and available inventory fields to identify stockout risk, overstock and reorder priorities.</p></article>
+      <article class="feature"><div class="feature-icon" aria-hidden="true">⌖</div><h3>Warehouse operations</h3><p>Review observed product movement patterns and location-based guidance only where warehouse layout data supports it.</p></article>
+      <article class="feature"><div class="feature-icon" aria-hidden="true">▦</div><h3>Product availability</h3><p>Browse product and recorded stock information drawn from the datasets available to the application.</p></article>
+      <article class="feature"><div class="feature-icon" aria-hidden="true">⇄</div><h3>Customer order management</h3><p>Submit orders for automatic confirmation against recorded availability, then follow their fulfillment status.</p></article>
+      <article class="feature"><div class="feature-icon" aria-hidden="true">▤</div><h3>Reports and analytics</h3><p>Review demand, sales and benchmark analytics, and export supported reports for further analysis.</p></article>
+    </div></div></section>
+    <section class="workflow" id="workflow"><div class="wrap"><div class="section-head"><span class="kicker">How SmartWare fits together</span><h2>From stock visibility to informed action</h2><p>Each step uses recorded application data and keeps measured values distinct from estimates.</p></div><div class="workflow-grid">
+      <article class="workflow-step"><span>01</span><h3>Review inventory</h3><p>Search products, stores and the latest available stock records.</p></article>
+      <article class="workflow-step"><span>02</span><h3>Analyze demand</h3><p>Compare historical sales patterns and available product-level forecasts.</p></article>
+      <article class="workflow-step"><span>03</span><h3>Plan replenishment</h3><p>Use forecast-aware recommendations and documented stock availability to guide action.</p></article>
+      <article class="workflow-step"><span>04</span><h3>Track and report</h3><p>Follow orders and fulfillment status, then export supported analytics and reports.</p></article>
+    </div></div></section>
+    <section class="about" id="about"><div class="wrap about-grid"><div class="about-panel"><a class="brand" href="/" aria-label="SmartWare"><span class="brandmark" aria-hidden="true">S</span><span class="brand-word">Smart<span>Ware</span></span></a><p>One workspace for inventory visibility, historical sales, SKU forecasts, replenishment recommendations, customer orders and reports.</p><small>Warehouse Inventory Intelligence</small></div><div class="about-copy"><span class="kicker">About SmartWare</span><h2>Warehouse decisions grounded in available data</h2><p>SmartWare helps teams review product and stock records, analyze historical demand, compare forecast estimates, and understand inventory recommendations.</p><p>Customer orders are confirmed when the recorded stock snapshot supports them and quantities are reserved in the application. This does not represent a physical inventory update or live warehouse tracking. Location-based optimization is shown only where operational data supports it.</p><a class="btn btn-primary" href="/register">Explore SmartWare</a></div></div></section>
+    <section class="contact" id="contact"><div class="wrap contact-box"><div class="contact-copy"><span class="kicker">Contact</span><h2>Get in touch</h2><p>For access or project questions, contact the SmartWare workspace administrator. Replace these setup placeholders with your organization’s approved contact details before publishing.</p></div><div class="contact-details"><div class="contact-item"><small>Project contact</small><strong>SmartWare Workspace Administrator</strong></div><div class="contact-item"><small>Email placeholder</small><strong>smartware-admin@example.com</strong><em>Configuration placeholder — update before public use.</em></div></div></div></section>
+  </main>
+  <footer class="footer"><div class="wrap footer-row"><a class="brand" href="/" aria-label="SmartWare home"><span class="brandmark" aria-hidden="true">S</span><span class="brand-word">Smart<span>Ware</span></span></a><small>Predictive Demand Intelligence · SmartWare</small><div class="footer-links"><a href="#about">About</a><a href="#contact">Contact</a><a href="/register">Register</a><a href="/login">Sign In</a><a href="/delivery-agent/login">Are you a Delivery Agent? Login Here</a></div></div></footer>
+  <script>
+    (() => {
+      const header = document.querySelector('.topbar');
+      const allNavLinks = [...document.querySelectorAll('.links a')];
+      const navLinks = allNavLinks.filter(link => link.getAttribute('href')?.startsWith('#'));
+      const sections = navLinks.map(link => document.querySelector(link.getAttribute('href'))).filter(Boolean);
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const updateHeader = () => header?.classList.toggle('is-scrolled', window.scrollY > 8);
+      updateHeader();
+      window.addEventListener('scroll', updateHeader, { passive: true });
+
+      navLinks.forEach(link => link.addEventListener('click', event => {
+        const target = document.querySelector(link.getAttribute('href'));
+        if (!target) return;
+        event.preventDefault();
+        target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+        history.replaceState(null, '', link.getAttribute('href'));
+      }));
+
+      if ('IntersectionObserver' in window) {
+        const sectionObserver = new IntersectionObserver(entries => {
+          const current = entries.filter(entry => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+          if (!current) return;
+          allNavLinks.forEach(link => {
+            link.removeAttribute('aria-current');
+            if (link.getAttribute('href') === `#${current.target.id}`) link.setAttribute('aria-current', 'location');
+          });
+        }, { rootMargin: '-22% 0px -62% 0px', threshold: [0, .1, .3] });
+        sections.forEach(section => sectionObserver.observe(section));
+
+        const revealObserver = new IntersectionObserver(entries => entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            revealObserver.unobserve(entry.target);
+          }
+        }), { threshold: .12 });
+        document.querySelectorAll('.section-head, .feature, .workflow-step, .about-panel, .about-copy, .contact-box').forEach(element => {
+          element.classList.add('reveal-on-scroll');
+          revealObserver.observe(element);
+        });
+      }
+    })();
+  </script>
+  <script src="{{ url_for('static', filename='landing-intro.js') }}" defer></script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+.side#adminDrawer {
+    width: 258px;
+    min-width: 258px;
+    max-width: 258px;
+    box-sizing: border-box;
+}
+
+.main {
+    width: calc(100% - 258px);
+    min-width: 0;
+    margin-left: 258px;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: auto;
+    scrollbar-gutter: stable;
+}
+
+.side {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    width: 258px;
+    overflow: auto;
+    padding: 24px 14px;
+    background: linear-gradient(180deg, #101d36, #172b4d);
+    color: #fff;
+    scrollbar-width: none;
+}
+
+.side::-webkit-scrollbar { display: none; }
+.brand { padding: 4px 12px 24px; border-bottom: 1px solid #ffffff22; }
+.brand strong { font-size: 21px; }
+.brand small { display: block; margin-top: 4px; color: #aab8cc; }
+.side nav { display: grid; gap: 5px; margin-top: 16px; }
+.side .nav-group { margin: 15px 12px 2px; color: #8294ae; font-size: 10px; font-weight: 800; letter-spacing: .12em; }
+.side nav a {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: 8px;
+    color: #c2ccda;
+    font-weight: 550;
+    text-decoration: none;
+    transition: background .15s, color .15s;
+}
+.side nav a:hover, .side nav a.active { background: #ffffff20; color: #fff; }
+.side nav a.active { box-shadow: inset 3px 0 #7da2ff; }
+.side#adminDrawer nav a,
+.side#adminDrawer nav a:hover,
+.side#adminDrawer nav a.active {
+    font-weight: 550;
+    transform: none;
+}
+.side nav a:focus-visible { outline: 2px solid #9db7ff; outline-offset: 2px; }
+.main { width: calc(100% - 258px); min-width: 0; margin-left: 258px; overflow-x: clip; }
+.admin-toggle { display: none; }
+.admin-backdrop { display: none; }
+
+@media (max-width: 700px) {
+    body { overflow-x: hidden; }
+    .side {
+        width: min(82vw, 310px);
+        height: 100dvh;
+        transform: translateX(-105%);
+        transition: transform .22s;
+        box-shadow: 8px 0 28px #0f172a30;
+    }
+    .side.is-open { transform: translateX(0); }
+    .admin-backdrop.is-visible {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        display: block;
+        background: #0b1425a8;
+    }
+    .main { width: 100%; margin: 0; }
+    .admin-toggle { display: inline-flex; min-width: 44px; align-items: center; justify-content: center; margin: 0; }
+}
+
+@media (max-width: 700px) {
+    .side#adminDrawer {
+        width: min(82vw, 310px);
+        min-width: 0;
+        max-width: none;
+    }
+
+    .main {
+        width: 100%;
+        margin-left: 0;
+    }
+}

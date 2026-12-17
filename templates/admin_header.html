@@ -1,0 +1,7 @@
+{% set workspace_role = "admin" %}
+{% set workspace_label = "Admin Workspace" %}
+{% set workspace_title = admin_header_title|default("Admin Dashboard") %}
+{% set workspace_description = admin_header_description|default("SmartWare system and inventory workspace") %}
+{% set workspace_logout_url = "/logout" %}
+{% set workspace_logout_label = "Sign out" %}
+{% include "workspace_header.html" %}

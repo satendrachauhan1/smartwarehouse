@@ -1,0 +1,121 @@
+<style>
+.agent-toolbar{display:flex;justify-content:flex-end;margin:18px 0 12px}
+.agent-create-trigger{display:inline-flex;align-items:center;gap:8px;background:#315efb;color:#fff;border:0;border-radius:9px;padding:12px 16px;font-weight:700;cursor:pointer}
+.agent-create-trigger:hover{background:#244bd7}
+.agent-modal{width:min(620px,calc(100vw - 24px));max-width:none;border:1px solid #dce4ef;border-radius:16px;padding:0;color:var(--ink,#18243a);box-shadow:0 24px 80px #0f172a40}
+.agent-modal::backdrop{background:#0f172a80;backdrop-filter:blur(2px)}
+.agent-modal-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:22px 24px 14px;border-bottom:1px solid #e6ebf2}
+.agent-modal-header h3{margin:0;font-size:20px}.agent-modal-header p{margin:5px 0 0;color:var(--muted,#68758b);font-size:13px}
+.agent-modal-close{width:38px;height:38px;border:0;border-radius:9px;background:#f1f5f9;color:#334155;font-size:23px;line-height:1;cursor:pointer}
+.agent-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:20px 24px 24px}
+.agent-form label{display:grid;gap:6px;color:var(--muted,#68758b);font-size:12px;font-weight:600}
+.agent-form input,.agent-select{min-width:0;width:100%;padding:11px 12px;border:1px solid #d7dfeb;border-radius:8px;background:#fff;color:#18243a}
+.agent-form input:focus,.agent-select:focus{outline:3px solid #315efb2c;border-color:#315efb}
+.agent-form-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:9px;margin-top:5px}
+.agent-form-actions button,.agent-toggle{border:0;border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer;min-height:40px}
+.agent-form-actions .agent-cancel{background:#eef2f7;color:#344258}.agent-form-actions .agent-submit{background:#315efb;color:#fff}.agent-form-actions button:disabled,.agent-toggle:disabled{opacity:.6;cursor:wait}
+.agent-table{min-width:760px}
+.agent-status{display:inline-flex;align-items:center;gap:7px;text-transform:capitalize;font-weight:650}
+.agent-status::before{content:"";width:8px;height:8px;border-radius:50%;background:#94a3b8}
+.agent-status.is-active::before{background:#16a34a;box-shadow:0 0 0 3px #16a34a20}
+.agent-toggle.is-active{background:#fff1f0;color:#b42318;border:1px solid #fecaca}.agent-toggle.is-inactive{background:#eaf8ef;color:#13763a;border:1px solid #bbebca}
+.agent-history{padding-left:20px;color:var(--muted)}
+@media(max-width:600px){.agent-modal-header{padding:18px 18px 12px}.agent-form{grid-template-columns:1fr;padding:17px 18px 20px}.agent-form-actions{grid-column:1;display:grid;grid-template-columns:1fr 1fr}.agent-create-trigger{width:100%;justify-content:center}}
+</style>
+<section class="panel" id="delivery-agents">
+  <h2>Delivery Agent Accounts</h2>
+  <p class="muted">Create agent accounts here, then activate them when they are ready to sign in. Only active agents can receive new delivery assignments.</p>
+  <p id="deliveryAgentNotice" class="muted" role="status" aria-live="polite"></p>
+  <div class="agent-toolbar"><button class="agent-create-trigger" type="button" onclick="openDeliveryAgentModal()">+ Create Delivery Agent Account</button></div>
+  <div class="table-wrap">
+    <table class="agent-table"><thead><tr><th>Agent ID</th><th>Name</th><th>Username</th><th>Email</th><th>Account Status</th><th>Assigned Orders</th><th>Completed Orders</th><th>Action</th></tr></thead>
+      <tbody id="deliveryAgentRows"><tr><td colspan="8">Loading delivery agents…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+<dialog class="agent-modal" id="deliveryAgentModal" aria-labelledby="deliveryAgentModalTitle">
+  <div class="agent-modal-header"><div><h3 id="deliveryAgentModalTitle">Create delivery agent account</h3><p>New accounts start inactive and cannot sign in until activated.</p></div><button class="agent-modal-close" type="button" aria-label="Close" onclick="closeDeliveryAgentModal()">×</button></div>
+  <form class="agent-form" id="deliveryAgentCreateForm">
+    <label>Full Name<input name="full_name" autocomplete="name" required maxlength="120"></label>
+    <label>Username<input name="username" autocomplete="username" required minlength="3" maxlength="40" pattern="[A-Za-z0-9_.-]{3,40}"></label>
+    <label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+    <label>Initial Password<input name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="256"></label>
+    <p id="deliveryAgentFormNotice" class="muted" role="alert" aria-live="assertive" style="grid-column:1/-1;margin:0"></p>
+    <div class="agent-form-actions"><button class="agent-cancel" type="button" onclick="closeDeliveryAgentModal()">Cancel</button><button class="agent-submit" id="deliveryAgentCreateSubmit" type="submit">Create Account</button></div>
+  </form>
+</dialog>
+<section class="panel" id="delivery-assignments">
+  <h2>Delivery Assignments</h2>
+  <p class="muted">Assign active agents to confirmed, in-process, packed, or shipped orders with saved delivery details. The assignment history remains available after rejection, completion, cancellation, or reassignment.</p>
+  <h3>Eligible undelivered orders</h3>
+  <div class="table-wrap"><table class="agent-table"><thead><tr><th>Order ID</th><th>Customer</th><th>Product</th><th>Quantity</th><th>Order Status</th><th>Assign Agent</th></tr></thead>
+    <tbody id="eligibleDeliveryRows"><tr><td colspan="6">Loading eligible orders…</td></tr></tbody>
+  </table></div>
+  <h3>Assignment history</h3>
+  <div class="table-wrap"><table class="agent-table"><thead><tr><th>Order ID</th><th>Delivery Agent</th><th>Assigned</th><th>Current Delivery Status</th><th>Assignment Events</th></tr></thead>
+    <tbody id="deliveryAssignmentHistoryRows"><tr><td colspan="5">Loading assignment history…</td></tr></tbody>
+  </table></div>
+</section>
+<script>
+async function adminDeliveryAgentApi(url,options={}){
+  const response=await fetch(url,{...options,headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken,...(options.headers||{})}});
+  const data=await response.json();if(!response.ok)throw Error(data.error||'Delivery agent request failed.');return data;
+}
+function openDeliveryAgentModal(){document.getElementById('deliveryAgentFormNotice').textContent='';document.getElementById('deliveryAgentModal').showModal();document.querySelector('#deliveryAgentCreateForm [name="full_name"]').focus()}
+function closeDeliveryAgentModal(){const modal=document.getElementById('deliveryAgentModal');if(modal.open)modal.close()}
+document.getElementById('deliveryAgentModal').addEventListener('click',event=>{if(event.target===event.currentTarget)closeDeliveryAgentModal()});
+function agentCell(row,value){const cell=document.createElement('td');cell.textContent=value??'—';row.appendChild(cell);return cell}
+async function loadDeliveryAgentAdmin(){
+  const agentBody=document.getElementById('deliveryAgentRows');
+  try{
+    const data=await adminDeliveryAgentApi('/api/admin/delivery-agents');agentBody.replaceChildren();
+    if(!data.agents.length){agentBody.innerHTML='<tr><td colspan="8">No delivery agent accounts are registered.</td></tr>'}
+    for(const agent of data.agents){
+      const row=document.createElement('tr');for(const value of [agent.id,agent.full_name,agent.username,agent.email])agentCell(row,value);
+      const statusCell=agentCell(row,'');const active=agent.status==='active',badge=document.createElement('span');badge.className=`agent-status ${active?'is-active':'is-inactive'}`;badge.textContent=active?'Active':'Inactive';statusCell.appendChild(badge);
+      agentCell(row,agent.assigned_count);agentCell(row,agent.completed_count);
+      const actionCell=agentCell(row,'');const button=document.createElement('button');button.type='button';button.className=`agent-toggle ${active?'is-active':'is-inactive'}`;button.textContent=active?'Deactivate':'Activate';button.setAttribute('aria-label',`${active?'Deactivate':'Activate'} ${agent.full_name}`);button.addEventListener('click',()=>changeDeliveryAgentStatus(agent.id,active?'inactive':'active',button));actionCell.appendChild(button);agentBody.appendChild(row);
+    }
+    await loadDeliveryAssignmentAdmin(data.agents.filter(agent=>agent.status==='active'));
+  }catch(error){document.getElementById('deliveryAgentNotice').textContent=error.message;agentBody.innerHTML='<tr><td colspan="8">Unable to load delivery agents.</td></tr>'}
+}
+async function createDeliveryAgent(event){
+  event.preventDefault();const form=event.currentTarget,button=document.getElementById('deliveryAgentCreateSubmit'),formNotice=document.getElementById('deliveryAgentFormNotice'),data=Object.fromEntries(new FormData(form).entries());
+  if(button.disabled)return;button.disabled=true;button.textContent='Creating…';formNotice.textContent='';
+  try{const result=await adminDeliveryAgentApi('/api/admin/delivery-agents',{method:'POST',body:JSON.stringify(data)});document.getElementById('deliveryAgentNotice').textContent=result.message;form.reset();closeDeliveryAgentModal();await loadDeliveryAgentAdmin()}
+  catch(error){formNotice.textContent=error.message}
+  finally{button.disabled=false;button.textContent='Create Account'}
+}
+async function changeDeliveryAgentStatus(id,status,button){
+  if(button.disabled)return;button.disabled=true;
+  try{const result=await adminDeliveryAgentApi(`/api/admin/delivery-agents/${id}/status`,{method:'POST',body:JSON.stringify({status})});document.getElementById('deliveryAgentNotice').textContent=result.message;await loadDeliveryAgentAdmin()}
+  catch(error){document.getElementById('deliveryAgentNotice').textContent=error.message;button.disabled=false}
+}
+async function assignDeliveryAgent(orderId,select,button){
+  if(!select.value){document.getElementById('deliveryAgentNotice').textContent='Select an active delivery agent first.';return}
+  button.disabled=true;
+  try{const result=await adminDeliveryAgentApi('/api/admin/delivery-assignments',{method:'POST',body:JSON.stringify({order_id:orderId,agent_id:Number(select.value)})});document.getElementById('deliveryAgentNotice').textContent=result.message;await loadDeliveryAgentAdmin()}
+  catch(error){document.getElementById('deliveryAgentNotice').textContent=error.message;button.disabled=false}
+}
+async function loadDeliveryAssignmentAdmin(activeAgents){
+  const orderBody=document.getElementById('eligibleDeliveryRows'),historyBody=document.getElementById('deliveryAssignmentHistoryRows');
+  const data=await adminDeliveryAgentApi('/api/admin/delivery-assignments');orderBody.replaceChildren();historyBody.replaceChildren();
+  if(!data.eligible_orders.length){orderBody.innerHTML='<tr><td colspan="6">No eligible unassigned confirmed orders.</td></tr>'}
+  for(const order of data.eligible_orders){
+    const row=document.createElement('tr');for(const value of [order.order_id,order.customer_name,`${order.product_name} (${order.product_id})`,order.requested_quantity,order.status])agentCell(row,value);
+    const cell=agentCell(row,'');cell.className='agent-action';const select=document.createElement('select');select.className='agent-select';select.setAttribute('aria-label','Delivery agent for '+order.order_id);
+    const empty=document.createElement('option');empty.value='';empty.textContent='Select active agent';select.appendChild(empty);
+    for(const agent of activeAgents){const option=document.createElement('option');option.value=agent.id;option.textContent=`${agent.full_name} (${agent.username})`;select.appendChild(option)}
+    const button=document.createElement('button');button.textContent='Assign';button.disabled=!activeAgents.length;button.addEventListener('click',()=>assignDeliveryAgent(order.order_id,select,button));cell.append(select,button);orderBody.appendChild(row);
+  }
+  if(!data.assignments.length){historyBody.innerHTML='<tr><td colspan="5">No assignment history has been recorded.</td></tr>'}
+  for(const assignment of data.assignments){
+    const row=document.createElement('tr');for(const value of [assignment.order_id,`${assignment.agent_name} (${assignment.agent_username})`,assignment.assigned_at,assignment.status])agentCell(row,value);
+    const cell=agentCell(row,'');const details=document.createElement('details'),summary=document.createElement('summary'),list=document.createElement('ol');summary.textContent=`${assignment.history.length} recorded event(s)`;list.className='agent-history';
+    for(const event of assignment.history){const item=document.createElement('li');item.textContent=`${event.from_status||'Created'} → ${event.to_status} · ${event.changed_at} · ${event.actor_role}${event.note?' · '+event.note:''}${event.outcome?' · Outcome: '+event.outcome:''}`;list.appendChild(item)}
+    details.append(summary,list);cell.appendChild(details);historyBody.appendChild(row);
+  }
+}
+document.getElementById('deliveryAgentCreateForm').addEventListener('submit',createDeliveryAgent);
+
+</script>

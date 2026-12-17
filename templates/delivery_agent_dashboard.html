@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>Delivery Agent Dashboard | SmartWare</title>
+  <style>
+    :root{--ink:#17243a;--muted:#68758b;--line:#e4eaf3;--green:#087f72;--page:#f4f7f8}*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:14px "Segoe UI",Arial,sans-serif}.top{background:#fff;border-bottom:1px solid var(--line);padding:16px max(18px,calc((100% - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:16px}.top h1{font-size:20px;margin:0 0 4px}.top p{margin:0;color:var(--muted)}button{border:0;border-radius:8px;background:var(--green);color:white;font-weight:650;padding:10px 14px;min-height:42px;cursor:pointer}.secondary{background:#64748b}.danger{background:#a22b35}.main{max-width:1180px;padding:26px 18px;margin:auto}.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px}.panel h2{margin-top:0}.muted{color:var(--muted)}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:1000px}th,td{text-align:left;vertical-align:top;padding:11px;border-bottom:1px solid #edf0f5;font-size:12px}th{background:#f7f9fc;text-transform:uppercase;font-size:10px;letter-spacing:.5px;color:var(--muted)}.status{display:inline-flex;padding:4px 9px;border-radius:99px;background:#e6f4f1;color:#075e55;font-weight:700;white-space:nowrap}.actions{display:grid;gap:7px;min-width:190px}.actions textarea{min-width:180px;min-height:58px;border:1px solid #d3dce8;border-radius:7px;padding:8px;font:inherit}.actions select{min-height:38px;border:1px solid #d3dce8;border-radius:7px;padding:6px}.history{padding-left:19px;color:var(--muted);max-width:420px}.history li{padding:4px 0}.notice{min-height:22px;color:var(--muted)}.empty{text-align:center;padding:24px;color:var(--muted)}@media(max-width:600px){.top{align-items:flex-start;padding:14px;flex-direction:column}.main{padding:16px 10px}.panel{padding:14px}}
+  </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='workspace-header.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='smartware-theme.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='workspace-layout.css', v='20261217-11') }}">
+</head>
+<body class="workspace-page">
+  {% set workspace_role = "delivery_agent" %}{% set workspace_label = "Delivery Workspace" %}{% set workspace_sidebar_id = "deliveryDrawer" %}{% set workspace_backdrop_id = "deliveryBackdrop" %}{% set workspace_nav_label = "Delivery agent navigation" %}{% include "workspace_sidebar.html" %}
+  <div class="main">
+    {% set workspace_title = "Delivery Agent Dashboard" %}{% set workspace_description = "Signed in as " ~ agent_name %}{% set workspace_logout_url = "/delivery-agent/logout" %}{% set workspace_logout_label = "Sign out" %}{% include "workspace_header.html" %}
+    <main class="content">
+    <section class="panel" id="assignments">
+      <h2>My Assigned Deliveries</h2>
+      <p class="muted">Only assignments made to your account are shown. Customer contact and address details are limited to these assignments.</p>
+      <p id="deliveryNotice" class="notice" role="status" aria-live="polite"></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Order ID</th><th>Customer</th><th>Contact</th><th>Delivery address</th><th>Product / quantity</th><th>Assigned date</th><th>Delivery status</th><th>Actions / notes</th></tr></thead>
+          <tbody id="assignedDeliveryRows"><tr><td colspan="8">Loading assigned deliveries…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  </div>
+  <script src="{{ url_for('static', filename='workspace-shell.js') }}"></script>
+  <script>
+    const csrfToken=document.querySelector('meta[name="csrf-token"]').content;
+    function cell(row,value){const td=document.createElement('td');td.textContent=value??'—';row.appendChild(td);return td}
+    async function agentApi(path,options={}){
+      const response=await fetch(path,{...options,headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken,...(options.headers||{})}});
+      const data=await response.json();
+      if(!response.ok)throw Error(data.error||'Request failed.');
+      return data;
+    }
+    async function updateDeliveryAssignment(id,status,controls){
+      const note=controls.querySelector('textarea').value.trim(),outcomeSelect=controls.querySelector('select'),confirmed=controls.querySelector('input[type="checkbox"]');
+      if(status==='Rejected'&&!note){document.getElementById('deliveryNotice').textContent='Add a brief reason before rejecting an assignment.';return}
+      const body={status,note};
+      if(status==='Completed'){
+        if(!confirmed.checked){document.getElementById('deliveryNotice').textContent='Confirm the delivery outcome before completing this delivery.';return}
+        body.outcome=outcomeSelect.value;body.outcome_confirmed=true;
+        if(!await SmartWareDialog.confirm({title:'Confirm delivery outcome',message:'Confirm that the selected delivery outcome is accurate?',confirmText:'Confirm outcome',tone:'warning'}))return;
+      }
+      try{
+        const result=await agentApi(`/api/delivery-agent/assignments/${id}/status`,{method:'POST',body:JSON.stringify(body)});
+        document.getElementById('deliveryNotice').textContent=result.message;
+        await loadAssignedDeliveries();
+      }catch(error){document.getElementById('deliveryNotice').textContent=error.message}
+    }
+    async function loadAssignedDeliveries(){
+      const body=document.getElementById('assignedDeliveryRows');body.innerHTML='<tr><td colspan="8">Loading assigned deliveries…</td></tr>';
+      try{
+        const data=await agentApi('/api/delivery-agent/assignments');body.replaceChildren();
+        if(!data.assignments.length){body.innerHTML='<tr><td class="empty" colspan="8">No delivery assignments are recorded for your account.</td></tr>';return}
+        for(const assignment of data.assignments){
+          const row=document.createElement('tr');
+          cell(row,assignment.order_id);cell(row,assignment.customer_name);cell(row,assignment.contact_number);
+          const address=[assignment.house_flat,assignment.street_area,assignment.city,assignment.state,assignment.pin_code,assignment.landmark].filter(Boolean).join(', ');
+          cell(row,address);cell(row,`${assignment.product_name} (${assignment.product_id}) · ${assignment.quantity}`);
+          cell(row,assignment.assigned_at);const status=cell(row,'');const badge=document.createElement('span');badge.className='status';badge.textContent=assignment.status;status.appendChild(badge);
+          const actions=cell(row,'');actions.className='actions';
+          if(['Assigned','Accepted','In Transit'].includes(assignment.status)){
+            const note=document.createElement('textarea');note.placeholder='Delivery note (optional)';note.setAttribute('aria-label','Delivery note for '+assignment.order_id);actions.appendChild(note);
+            if(assignment.status==='Assigned'){
+              for(const [label,next,className] of [['Accept','Accepted',''],['Reject','Rejected','danger']]){const button=document.createElement('button');button.textContent=label;button.className=className;button.addEventListener('click',()=>updateDeliveryAssignment(assignment.assignment_id,next,actions));actions.appendChild(button)}
+            }else if(assignment.status==='Accepted'){
+              const button=document.createElement('button');button.textContent='Start delivery';button.addEventListener('click',()=>updateDeliveryAssignment(assignment.assignment_id,'In Transit',actions));actions.appendChild(button);
+            }else{
+              const outcome=document.createElement('select');outcome.setAttribute('aria-label','Delivery outcome');outcome.innerHTML='<option value="received_by_customer">Received by customer</option><option value="left_at_address">Left at delivery address</option>';actions.appendChild(outcome);
+              const label=document.createElement('label'),checkbox=document.createElement('input');checkbox.type='checkbox';label.append(checkbox,document.createTextNode(' I confirm this outcome'));actions.appendChild(label);
+              const button=document.createElement('button');button.textContent='Complete delivery';button.addEventListener('click',()=>updateDeliveryAssignment(assignment.assignment_id,'Completed',actions));actions.appendChild(button);
+            }
+          }
+          if(assignment.history.length){
+            const details=document.createElement('details'),summary=document.createElement('summary'),history=document.createElement('ol');details.style.marginTop='8px';summary.textContent='Delivery history';history.className='history';
+            for(const event of assignment.history){const item=document.createElement('li');item.textContent=`${event.from_status||'Created'} → ${event.to_status} · ${event.changed_at} · ${event.actor_role}${event.note?' · '+event.note:''}${event.outcome?' · Outcome: '+event.outcome:''}`;history.appendChild(item)}
+            details.append(summary,history);actions.appendChild(details);
+          }
+        }
+      }catch(error){document.getElementById('deliveryNotice').textContent=error.message;body.innerHTML='<tr><td class="empty" colspan="8">Unable to load assigned deliveries.</td></tr>'}
+    }
+    loadAssignedDeliveries();
+  </script>
+</body>
+</html>

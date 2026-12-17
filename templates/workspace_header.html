@@ -1,0 +1,41 @@
+<header class="top" id="workspaceHeader">
+  <div class="top-left">
+    <button class="admin-toggle top-menu" id="workspaceMenuToggle" type="button" aria-label="Open navigation menu" aria-expanded="false">☰</button>
+    <div class="top-copy">
+      <p class="top-eyebrow">{{ workspace_label }}</p>
+      <h1>{{ workspace_title }}</h1>
+      <p class="top-description">{{ workspace_description }}</p>
+    </div>
+  </div>
+  <nav class="top-actions top-actions--admin" aria-label="Workspace actions">
+    {% if workspace_role == "customer" %}
+      <button class="top-action top-action--notification" id="notificationBell" type="button" aria-label="Open order notifications" aria-expanded="false" aria-controls="headerNotificationPanel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+        <span class="notification-count-badge" id="headerNotificationCount" hidden></span>
+      </button>
+      <section class="header-notification-panel" id="headerNotificationPanel" hidden aria-label="Order notifications">
+        <header><strong>Order notifications</strong><button type="button" id="headerMarkAllRead">Mark all read</button></header>
+        <ul id="customerNotificationRows" aria-live="polite"><li class="notification-empty">Loading notifications…</li></ul>
+      </section>
+    {% endif %}
+    {% if workspace_role == "admin" %}
+      <a class="top-action top-action--secondary" href="/reports">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-6"/></svg>
+        <span>Reports</span>
+      </a>
+    {% endif %}
+    {% if workspace_back_link %}
+      <a class="top-action top-action--secondary" href="{{ workspace_back_link }}">{{ workspace_back_label }}</a>
+    {% endif %}
+    {% if workspace_user_label and workspace_role != "customer" %}
+      <span class="workspace-user-label">{{ workspace_user_label }}</span>
+    {% endif %}
+    <form method="post" action="{{ workspace_logout_url }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="top-action top-action--logout" type="submit">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
+        <span>{{ workspace_logout_label|default("Sign out") }}</span>
+      </button>
+    </form>
+  </nav>
+</header>

@@ -1,0 +1,1109 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>SmartWare | Inventory Intelligence</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='workspace-header.css') }}">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f6fb;
+            color: #20283b;
+        }
+
+        header {
+            background: #172554;
+            color: white;
+            padding: 22px 5%;
+        }
+
+        header h1 {
+            font-size: 25px;
+        }
+
+        header p {
+            margin-top: 7px;
+            color: #cbd5e1;
+        }
+
+        main {
+            padding: 30px 5%;
+        }
+
+        .heading {
+            margin-bottom: 22px;
+        }
+
+        .heading h2 {
+            font-size: 24px;
+        }
+
+        .heading p {
+            color: #64748b;
+            margin-top: 7px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #0000000c;
+            border: 1px solid #e2e8f0;
+        }
+
+        .card p {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .card h2 {
+            font-size: 30px;
+            margin-top: 13px;
+        }
+
+        .healthy { color: #16a34a; }
+        .medium { color: #d97706; }
+        .high { color: #dc2626; }
+
+        .panel {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            border: 1px solid #e2e8f0;
+            overflow-x: auto;
+        }
+
+        .panel h3 {
+            margin-bottom: 18px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th, td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 14px;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #475569;
+        }
+
+        .status {
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status-healthy {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-medium {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-high {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        button {
+            background: #1d4ed8;
+            color: white;
+            padding: 10px 17px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+
+        button:hover {
+            background: #1e40af;
+        }
+
+        #message {
+            color: #64748b;
+            margin-bottom: 15px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #64748b;
+        }
+        /* Analytics card layout */
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+            width: 100%;
+            margin: 25px 0;
+            align-items: stretch;
+        }
+
+        /* Individual chart cards */
+        .chart-container {
+            background: #ffffff;
+            padding: 22px;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+            height: 390px;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        /* Card hover effect */
+        .chart-container:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.09);
+        }
+
+        /* Chart headings */
+        .chart-container h3 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1e293b;
+            margin: 0 0 18px;
+        }
+
+        /* Chart canvas */
+        .chart-container canvas {
+            width: 100% !important;
+            flex: 1;
+            min-height: 0;
+        }
+
+        /* Tablet */
+        @media (max-width: 1050px) {
+            .chart-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        /* Mobile */
+        @media (max-width: 650px) {
+            .chart-grid {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+
+            .chart-container {
+                height: 340px;
+                padding: 16px;
+            }
+        }
+
+.filter-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.filter-controls input,
+.filter-controls select {
+    padding: 11px 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: white;
+    min-width: 170px;
+    font-size: 14px;
+}
+
+.filter-controls button {
+    margin: 0;
+}
+
+.filter-controls button:last-child {
+    background: #64748b;
+}
+
+        .date-filter { background:#fff; padding:20px; border:1px solid #e2e8f0; border-radius:12px; margin:0 0 22px; }
+        .date-filter-controls { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
+        .date-filter label { display:grid; gap:6px; color:#475569; font-size:13px; font-weight:600; }
+        .date-filter input { padding:11px 13px; border:1px solid #cbd5e1; border-radius:7px; font-size:14px; }
+        .date-filter button { margin:0; }
+
+@media (max-width: 600px) {
+    .filter-controls input,
+    .filter-controls select,
+    .filter-controls button {
+        width: 100%;
+    }
+}
+
+.details-card {
+    background: white;
+    padding: 24px;
+    margin: 22px 0;
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+}
+
+.details-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.details-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 15px;
+    margin: 20px 0;
+}
+
+.detail-box {
+    background: #f1f5f9;
+    padding: 18px;
+    border-radius: 10px;
+}
+
+.detail-box span {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.detail-box h2 {
+    margin-top: 10px;
+    color: #1e293b;
+}
+
+.product-link {
+    border: none;
+    background: transparent;
+    color: #2563eb;
+    margin: 0;
+    padding: 0;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+@media (max-width: 800px) {
+    .details-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 500px) {
+    .details-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+        :root{--navy:#101d36;--navy2:#172b4d;--blue:#315efb;--ink:#18243a;--muted:#68758b;--line:#e6ebf2;--surface:#fff;--page:#f3f6fb}
+        body{font-family:Inter,"Segoe UI",Arial,sans-serif;background:var(--page);color:var(--ink);line-height:1.45}
+        .side{position:fixed;inset:0 auto 0 0;width:258px;background:linear-gradient(180deg,#101d36,#172b4d);padding:24px 14px;color:#fff;z-index:50;overflow:auto;scrollbar-width:none}.side::-webkit-scrollbar{display:none}
+        .brand{padding:4px 12px 24px;border-bottom:1px solid #ffffff22}.brand strong{font-size:21px}.brand small{display:block;color:#aab8cc;margin-top:4px}
+        .side nav{display:grid;gap:5px;margin-top:16px}.side .nav-group{margin:15px 12px 2px;color:#8294ae;font-size:10px;font-weight:800;letter-spacing:.12em}
+        .side a{padding:11px 12px;color:#c2ccda;text-decoration:none;border-radius:8px;min-height:44px}.side a:hover,.side a.active{background:#ffffff18;color:white}
+        .side nav a{display:flex;align-items:center;gap:10px;font-weight:550;transition:background .15s,color .15s}.side nav a.active{background:#ffffff20;box-shadow:inset 3px 0 #7da2ff;color:#fff}.side nav a:focus-visible{outline:2px solid #9db7ff;outline-offset:2px}
+        .main{margin-left:258px;min-width:0;width:calc(100% - 258px);overflow-x:clip}.top{min-height:76px;padding:15px 30px;background:white;color:var(--ink);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}.top h1{font-size:18px}.top p{color:var(--muted);margin:2px 0}
+        .content{padding:28px 30px;max-width:1500px;width:100%;min-width:0;margin:0 auto}.content>section,.content>.panel{width:100%;min-width:0}.content .table-wrapper{width:100%;min-width:0;overflow-x:auto}.dashboard-page-hidden{display:none!important}
+        .nav-icon{width:20px;text-align:center;font-size:15px}
+        .heading{margin-bottom:24px}.heading h2{font-size:25px;letter-spacing:-.5px}.heading p{font-size:14px;color:var(--muted)}
+        .cards{gap:14px}.card,.panel,.chart-container,.details-card{border:1px solid var(--line);border-radius:13px;box-shadow:0 3px 12px #172b4d08;background:var(--surface)}
+        .card{position:relative;padding:19px;transition:transform .18s,box-shadow .18s}.card:hover,.chart-container:hover{transform:translateY(-2px);box-shadow:0 9px 24px #172b4d10}.card p{font-size:12px;font-weight:600;color:var(--muted)}.card h2{font-size:27px;margin-top:12px;letter-spacing:-.5px}
+        .panel{padding:23px;margin-bottom:21px;scroll-margin-top:95px}.panel h3{font-size:16px;letter-spacing:-.2px;margin-bottom:14px}.panel>p{font-size:13px;color:var(--muted);margin-bottom:10px}
+        .chart-container{height:340px;padding:19px;border-radius:12px;box-shadow:none;position:relative}.chart-container h3{font-size:14px;color:#344258}.chart-empty-state{position:absolute;left:12px;right:12px;top:54%;margin:0;text-align:center;color:var(--muted);font-size:13px;pointer-events:none}.chart-empty-state[hidden]{display:none}
+        .chart-grid{gap:15px;margin:17px 0}.filter-controls,.date-filter-controls{gap:9px}.filter-controls input,.filter-controls select,.date-filter input{border-color:#d8e0ea;border-radius:8px;padding:10px 12px;color:var(--ink)}button{border-radius:8px;font-weight:600;font-size:12px;transition:.15s}button:hover{filter:brightness(.94)}
+        table{min-width:720px}th,td{padding:12px 13px;border-bottom:1px solid #edf0f5;font-size:12px}th{font-size:10px;text-transform:uppercase;letter-spacing:.6px;background:#f7f9fc;color:#66748a;position:sticky;top:0}tbody tr:hover{background:#f8faff}
+        .date-filter{box-shadow:0 3px 12px #172b4d08;border-color:var(--line);border-radius:13px}.details-card{scroll-margin-top:95px}
+        #message,#analyticsMessage,#historicalQuality,#orderQuality,#benchmarkNote,#forecastInfo,#recommendationSummary,#warehouseAvailability{padding:8px 11px;background:#f7f9fc;border-radius:7px}
+        .mobile-menu-toggle{display:none;margin:0;min-width:44px;min-height:44px}.sidebar-backdrop{display:none}
+        @media(max-width:700px){body{overflow-x:hidden}.side{width:min(82vw,310px);height:100dvh;transform:translateX(-105%);transition:transform .22s;box-shadow:8px 0 28px #0f172a30}.side.is-open{transform:translateX(0)}.sidebar-backdrop.is-visible{display:block;position:fixed;inset:0;background:#0b1425a8;z-index:40}.side nav{display:grid;margin-top:15px}.side a{font-size:14px}.main{margin:0;width:100%;overflow-x:clip}.top{position:sticky;top:0;z-index:10;min-height:64px;padding:8px 12px}.top nav{display:flex;align-items:center}.content{padding:18px 12px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{padding:14px}.card h2{font-size:23px}.panel{padding:14px;margin:13px 0}.chart-grid{grid-template-columns:minmax(0,1fr);gap:12px;margin:12px 0}.chart-container{height:280px;min-width:0;padding:13px}.chart-container canvas{max-width:100%}.filter-controls,.date-filter-controls{display:grid;grid-template-columns:minmax(0,1fr);width:100%}.filter-controls input,.filter-controls select,.filter-controls button,.date-filter input,.date-filter button{width:100%;min-width:0;min-height:44px}table{min-width:680px}th,td{padding:10px;font-size:12px}.table-wrapper,.panel{overflow-x:auto}.details-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.top>div{display:flex;align-items:center;gap:9px}.top h1{font-size:16px}.top nav a{font-size:12px;margin:0!important;padding:6px}}
+        @media(max-width:390px){.top{padding:7px 8px}.top h1{font-size:15px}.top nav a{font-size:10px;padding:5px}.content{padding:14px 9px}.panel{padding:12px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card h2{font-size:20px}.details-grid{grid-template-columns:1fr}}
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin-shell.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='smartware-theme.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='workspace-layout.css', v='20261217-11') }}">
+</head>
+
+<body class="workspace-page">
+
+{% include "admin_sidebar.html" %}
+<div class="main">
+{% set admin_header_title = "Inventory Dashboard" %}{% include "admin_header.html" %}
+<aside id="notificationPanel" class="panel" style="display:none;position:fixed;z-index:30;right:20px;top:75px;width:min(440px,calc(100vw - 30px));max-height:75vh;overflow:auto;box-shadow:0 12px 35px #0f172a30"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Inventory Notifications</h3><button onclick="markAllNotificationsRead()">Mark all read</button></div><select id="notificationSeverity" onchange="loadNotifications()"><option value="">All severity</option><option>Critical</option><option>Warning</option><option>Information</option></select><div id="notificationList">Loading notifications...</div></aside>
+
+<main class="content">
+
+    <section class="heading" id="overview">
+        <h2>Inventory Dashboard</h2>
+        <p>Monitor demand predictions and inventory risk.</p>
+    </section>
+
+    <section class="cards">
+
+        <div class="card">
+            <p>Total Inventory Records</p>
+            <h2 id="total">--</h2>
+        </div>
+
+        <div class="card">
+            <p>Healthy Inventory</p>
+            <h2 class="healthy" id="healthy">--</h2>
+        </div>
+
+        <div class="card">
+            <p>Medium Risk</p>
+            <h2 class="medium" id="medium">--</h2>
+        </div>
+
+        <div class="card">
+            <p>High Risk</p>
+            <h2 class="high" id="high">--</h2>
+        </div>
+
+        <div class="card">
+            <p>Recommended Reorder Units</p>
+            <h2 id="reorder">--</h2>
+        </div>
+
+    </section>
+
+    <section class="panel" id="inventory-risk-overview">
+        <h3>Inventory Risk Overview</h3>
+        <div id="riskOverview">Loading...</div>
+    </section>
+    <section class="panel" id="historical-demand">
+<h3>Historical Demand Analysis</h3>
+        <p id="historicalLabel">Historical sales; aggregated by original business date.</p>
+        <p id="historicalQuality"></p>
+        <button onclick="exportHistoricalDemand()">Export Historical Demand CSV</button>
+        <div class="chart-grid">
+            <div class="chart-container"><h3>Daily Customer Demand</h3><canvas id="historyDaily"></canvas></div>
+            <div class="chart-container"><h3>Weekly Customer Demand</h3><canvas id="historyWeekly"></canvas></div>
+            <div class="chart-container"><h3>Monthly Customer Demand</h3><canvas id="historyMonthly"></canvas></div>
+            <div class="chart-container"><h3>Product Demand (Top 10)</h3><canvas id="historyProducts"></canvas></div>
+        </div>
+        <p id="historyEmpty"></p>
+    </section>
+    <section class="panel" id="predictive-forecast">
+<h3>Predictive Demand Forecast</h3>
+        <p>Random forest estimates from historical customer demand. Holdout metrics use chronological SKU data.</p>
+        <div class="filter-controls">
+            <select id="forecastFrequency"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select>
+            <input id="forecastHorizon" type="number" min="1" max="90" value="14" aria-label="Forecast periods">
+            <button onclick="loadForecast()">Generate Forecast</button>
+            <button onclick="exportForecast()">Export Forecast CSV</button>
+        </div>
+        <p id="forecastInfo"></p><p id="forecastMetrics"></p>
+        <div class="chart-container"><h3>Actual and Forecast Demand</h3><canvas id="forecastChart"></canvas></div>
+        <table><thead><tr><th>SKU</th><th>Forecast Date</th><th>Predicted Demand</th><th>Available Stock</th><th>Reorder Point</th><th>Potential Shortage</th></tr></thead><tbody id="forecastRows"></tbody></table>
+    </section>
+    <section class="panel" id="inventory-recommendations">
+<h3>Intelligent Inventory Recommendations</h3>
+        <p>ML supplies forecast demand. Stockout, overstock, reorder quantity, and priority are rule-based using recorded inventory values.</p>
+        <div class="filter-controls">
+            <input id="recommendationSku" type="search" placeholder="Filter SKU...">
+            <button onclick="loadRecommendations()">Refresh Recommendations</button>
+            <button onclick="exportRecommendations()">Export Recommendations CSV</button>
+        </div>
+        <p id="recommendationSummary"></p>
+        <div class="chart-container"><h3>SKUs by Recommendation Priority</h3><canvas id="recommendationChart"></canvas></div>
+        <table><thead><tr><th>SKU</th><th>Priority</th><th>Forecast Demand</th><th>Available Stock</th><th>Safety Stock</th><th>Recommended Reorder</th><th>Stockout Risk</th><th>Overstock</th><th>Reason</th></tr></thead><tbody id="recommendationRows"></tbody></table>
+    </section>
+    <section class="panel" id="warehouse-optimization">
+<h3>Smart Warehouse Optimization</h3>
+        <p>Movement analysis uses observed customer demand as a velocity proxy. Location, route distance, capacity, and congestion require warehouse operational data.</p>
+        <div class="filter-controls">
+            <input id="warehouseSku" type="search" placeholder="Filter product ID...">
+            <button onclick="loadWarehouseOptimization()">Analyze Warehouse</button>
+            <button onclick="exportWarehouseOptimization()">Export Analysis CSV</button>
+        </div>
+        <p id="warehouseAvailability"></p>
+        <div class="chart-container"><h3>Observed Product Demand Velocity</h3><canvas id="warehouseVelocityChart"></canvas></div>
+        <table><thead><tr><th>Product</th><th>Velocity</th><th>Total Observed Demand</th><th>Average per Observed Day</th><th>Observed Days</th><th>Current Stock</th><th>Placement Guidance</th></tr></thead><tbody id="warehouseRows"></tbody></table>
+        <p id="warehouseRoute"></p>
+    </section>
+    <section class="panel" id="order-analytics">
+<h3>Advanced Order Analytics</h3>
+        <p id="orderSourceLabel">Historical sales-line analysis; source data does not identify individual orders.</p>
+        <div class="cards">
+            <div class="card"><p>Sales Line Records</p><h2 id="orderRecordKpi">--</h2></div>
+            <div class="card"><p>Units Sold</p><h2 id="orderUnitsKpi">--</h2></div>
+            <div class="card"><p>Sales Value (INR)</p><h2 id="orderRevenueKpi">--</h2></div>
+            <div class="card"><p>Distinct Orders</p><h2 id="orderCountKpi">Unavailable</h2></div>
+        </div>
+        <div class="filter-controls">
+            <input id="orderProductFilter" type="search" placeholder="Filter product ID...">
+            <button onclick="loadOrderAnalytics()">Apply Analytics Filters</button>
+            <button onclick="exportOrderAnalytics()">Export CSV</button>
+        </div>
+        <p id="orderQuality"></p><p id="orderPeak"></p>
+        <div class="chart-grid">
+            <div class="chart-container"><h3>Daily Sales</h3><canvas id="orderDailyChart"></canvas></div>
+            <div class="chart-container"><h3>Weekly Sales</h3><canvas id="orderWeeklyChart"></canvas></div>
+            <div class="chart-container"><h3>Monthly Sales</h3><canvas id="orderMonthlyChart"></canvas></div>
+            <div class="chart-container"><h3>Product Performance</h3><canvas id="orderProductChart"></canvas></div>
+        </div>
+        <h3>Product / Sales Record Summary</h3>
+        <table><thead><tr><th>Product ID</th><th>Units Sold</th><th>Observed Customer Demand</th><th>Sales Value (INR)</th></tr></thead><tbody id="orderProductRows"></tbody></table>
+        <p id="orderOptionalNotice"></p>
+    </section>
+    <section class="panel" id="benchmark-history">
+<h3>Benchmark History</h3>
+        <p>Measured observed demand and units sold compared with the immediately preceding equal-length period.</p>
+        <div class="filter-controls"><input id="benchmarkProductFilter" type="search" placeholder="Filter product ID..."><button onclick="loadBenchmarkHistory()">Refresh Benchmarks</button><button onclick="exportBenchmarkHistory()">Export Benchmark CSV</button></div>
+        <div class="cards"><div class="card"><p>Demand Change</p><h2 id="benchmarkDemandKpi">--</h2></div><div class="card"><p>Sales Units Change</p><h2 id="benchmarkUnitsKpi">--</h2></div><div class="card"><p>Matched Forecast MAE</p><h2 id="benchmarkMaeKpi">Unavailable</h2></div><div class="card"><p>Matched Forecast RMSE</p><h2 id="benchmarkRmseKpi">Unavailable</h2></div></div>
+        <p id="benchmarkPeriod"></p><p id="benchmarkNote"></p>
+        <div class="chart-grid"><div class="chart-container"><h3>Daily Demand: Current vs Previous</h3><canvas id="benchmarkDaily"></canvas></div><div class="chart-container"><h3>Weekly Demand: Current vs Previous</h3><canvas id="benchmarkWeekly"></canvas></div><div class="chart-container"><h3>Monthly Demand: Current vs Previous</h3><canvas id="benchmarkMonthly"></canvas></div><div class="chart-container"><h3>SKU Demand Change</h3><canvas id="benchmarkProducts"></canvas></div></div>
+        <p id="benchmarkTrends"></p><table><thead><tr><th>Product</th><th>Current Units</th><th>Previous Units</th><th>Units Change</th><th>Current Observed Demand</th><th>Previous Observed Demand</th><th>Demand Change</th><th>Trend</th></tr></thead><tbody id="benchmarkRows"></tbody></table>
+    </section>
+<section class="chart-grid">
+
+    <section class="date-filter" style="grid-column:1/-1">
+        <h3>Date Range</h3>
+        <div class="date-filter-controls">
+            <label>Start Date<input type="date" id="startDate"></label>
+            <label>End Date<input type="date" id="endDate"></label>
+            <button onclick="applyDateFilter()">Apply Date Filter</button>
+            <button onclick="clearDateFilter()" style="background:#64748b">Clear Date Filter</button>
+        </div>
+        <p id="analyticsMessage" role="status"></p>
+    </section>
+
+    <div class="chart-container">
+        <h3>Daily Demand Trend</h3>
+        <canvas id="demandChart"></canvas>
+    </div>
+
+    <div class="chart-container">
+        <h3>Store-wise Demand</h3>
+        <canvas id="storeChart"></canvas>
+    </div>
+
+    <div class="chart-container">
+        <h3>Inventory Risk Distribution</h3>
+        <canvas id="riskChart"></canvas>
+    </div>
+
+</section>
+
+<section id="productDetails" class="details-card" style="display:none;">
+
+    <div class="details-header">
+        <h2>Product Inventory Details</h2>
+        <button onclick="closeProductDetails()">Close</button>
+    </div>
+
+    <h3 id="selectedProduct"></h3>
+
+    <div class="details-grid">
+        <div class="detail-box">
+            <span>Total Records</span>
+            <h2 id="detailRecords">0</h2>
+        </div>
+
+        <div class="detail-box">
+            <span>Total Predicted Demand</span>
+            <h2 id="detailDemand">0</h2>
+        </div>
+
+        <div class="detail-box">
+            <span>Total Available Stock</span>
+            <h2 id="detailStock">0</h2>
+        </div>
+
+        <div class="detail-box">
+            <span>Total Reorder Quantity</span>
+            <h2 id="detailReorder">0</h2>
+        </div>
+    </div>
+
+    <h3>Store-wise Product Records</h3>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Store ID</th>
+                    <th>Predicted Demand</th>
+                    <th>Available Stock</th>
+                    <th>Reorder Quantity</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody id="productDetailsTable"></tbody>
+        </table>
+    </div>
+
+</section>
+
+    <section class="panel" id="inventory-table">
+<h3>High-Risk Inventory</h3>
+        <div class="filter-controls">
+            <input
+                type="text"
+                id="productSearch"
+                placeholder="Search Product ID..."
+            >
+
+            <input
+                type="text"
+                id="storeSearch"
+                placeholder="Enter Store ID..."
+            >
+
+            <select id="statusFilter">
+                <option value="">All Inventory Status</option>
+                <option value="Healthy">Healthy</option>
+                <option value="Medium Risk">Medium Risk</option>
+                <option value="High Risk">High Risk</option>
+            </select>
+
+            <button onclick="loadInventory()">Apply Filters</button>
+
+            <button onclick="exportInventory()">
+                Export CSV
+            </button>
+
+            <button onclick="clearFilters()">Clear Filters</button>
+        </div>
+
+        <p id="message"></p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Product ID</th>
+                    <th>Store ID</th>
+                    <th>Predicted Demand</th>
+                    <th>Available Stock</th>
+                    <th>Reorder Quantity</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="inventoryTable">
+                <tr><td colspan="6">Loading inventory...</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+</main></div>
+
+<script src="{{ url_for('static', filename='workspace-shell.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>
+    // Use one Chart instance per canvas and show a real empty/error state when data or the library is unavailable.
+    function createChart(canvasId, config) {
+        const canvas = typeof canvasId === "string" ? document.getElementById(canvasId) : canvasId;
+        if (!canvas) return null;
+        const container = canvas.closest(".chart-container");
+        let emptyState = container && container.querySelector(".chart-empty-state");
+        if (container && !emptyState) {
+            emptyState = document.createElement("p");
+            emptyState.className = "chart-empty-state";
+            emptyState.setAttribute("role", "status");
+            container.appendChild(emptyState);
+        }
+        if (!window.Chart) {
+            if (emptyState) { emptyState.hidden = false; emptyState.textContent = "Charts are temporarily unavailable."; }
+            return null;
+        }
+        try {
+            const existing = window.Chart.getChart(canvas);
+            if (existing) existing.destroy();
+            const chart = new window.Chart(canvas, config);
+            const hasValues = (config.data?.datasets || []).some(dataset =>
+                (dataset.data || []).some(value => value !== null && value !== undefined && Number.isFinite(Number(value)))
+            );
+            if (emptyState) {
+                emptyState.hidden = hasValues;
+                emptyState.textContent = "No matching data available for this chart.";
+            }
+            return chart;
+        } catch (error) {
+            console.error(`Unable to render chart ${canvas.id}:`, error);
+            if (emptyState) { emptyState.hidden = false; emptyState.textContent = "Chart could not be rendered."; }
+            return null;
+        }
+    }
+    let demandChart, storeChart, riskChart;
+    const historicalCharts = {};
+    let forecastChart;
+    let recommendationChart;
+    let warehouseVelocityChart;
+    const csrfToken=document.querySelector('meta[name="csrf-token"]').content;
+    async function loadNotifications(){try{const severity=document.getElementById("notificationSeverity").value,p=new URLSearchParams();if(severity)p.set("severity",severity);const r=await fetch(`/api/notifications?${p}`),data=await r.json();if(!r.ok)throw Error(data.error||"Unable to load notifications");document.getElementById("notificationCount").textContent=data.unread_count;const list=document.getElementById("notificationList");list.innerHTML="";if(!data.notifications.length){list.textContent="No notifications for this filter.";return}data.notifications.forEach(n=>{const item=document.createElement("article");item.style="padding:12px 4px;border-bottom:1px solid #e2e8f0";const title=document.createElement("strong");title.textContent=`${n.severity} · ${n.title}`;const text=document.createElement("p");text.textContent=n.message;text.style="font-size:12px;color:#64748b";item.append(title,text);if(!n.is_read){const b=document.createElement("button");b.textContent="Mark read";b.onclick=async()=>{await fetch(`/api/notifications/${n.id}/read`,{method:"POST",headers:{"X-CSRF-Token":csrfToken}});loadNotifications()};item.appendChild(b)}list.appendChild(item)})}catch(e){document.getElementById("notificationList").textContent=e.message}}
+    function toggleNotifications(){const panel=document.getElementById("notificationPanel");panel.style.display=panel.style.display==="none"?"block":"none";if(panel.style.display==="block")loadNotifications()}
+    async function markAllNotificationsRead(){await fetch("/api/notifications/read-all",{method:"POST",headers:{"X-CSRF-Token":csrfToken}});loadNotifications()}
+    const orderCharts={};
+    const benchmarkCharts={};
+    async function loadBenchmarkHistory(){const p=new URLSearchParams(),sku=document.getElementById("benchmarkProductFilter").value.trim(),s=document.getElementById("startDate").value,e=document.getElementById("endDate").value;if(s)p.set("start_date",s);if(e)p.set("end_date",e);if(sku)p.set("product_id",sku);
+        try{const response=await fetch(`/api/benchmark-history?${p}`),data=await response.json();if(!response.ok)throw new Error(data.error||"Benchmark history unavailable");
+            const fmt=x=>x===null||x===undefined?"No baseline":`${x>=0?"+":""}${x.toFixed(1)}%`;document.getElementById("benchmarkDemandKpi").textContent=fmt(data.summary.actual_demand.change_percent);document.getElementById("benchmarkUnitsKpi").textContent=fmt(data.summary.units_sold.change_percent);document.getElementById("benchmarkPeriod").textContent=`Current ${data.period.current_start} to ${data.period.current_end}; previous ${data.period.previous_start} to ${data.period.previous_end}.`;
+            const accuracy=data.forecast_accuracy;document.getElementById("benchmarkMaeKpi").textContent=accuracy?accuracy.mae.toFixed(2):"Unavailable";document.getElementById("benchmarkRmseKpi").textContent=accuracy?accuracy.rmse.toFixed(2):"Unavailable";
+            document.getElementById("benchmarkNote").textContent=`Data quality: ${data.quality.invalid_dates_excluded} invalid dates, ${data.quality.missing_product_ids_excluded} missing SKUs, ${data.quality.invalid_quantities_excluded} invalid quantities excluded. Recommendation improvement: unavailable without historical recommendation snapshots. Forecast accuracy: ${accuracy?`${accuracy.matched_records} exact SKU/date matches`:`unavailable; no matching actual/forecast rows`}.`;
+            [["benchmarkDaily","daily"],["benchmarkWeekly","weekly"],["benchmarkMonthly","monthly"]].forEach(([id,g])=>{if(benchmarkCharts[id])benchmarkCharts[id].destroy();const c=data.comparisons[g];benchmarkCharts[id]=createChart(id,{type:"line",data:{labels:c.current_labels,datasets:[{label:"Current observed demand",data:c.current_actual_demand,borderColor:"#2563eb"},{label:"Previous observed demand",data:c.previous_actual_demand,borderColor:"#ea580c",borderDash:[5,4]}]},options:{responsive:true,maintainAspectRatio:false}})});
+            const top=data.products.slice(0,20);if(benchmarkCharts.products)benchmarkCharts.products.destroy();benchmarkCharts.products=createChart("benchmarkProducts",{type:"bar",data:{labels:top.map(x=>x.product_id),datasets:[{label:"Demand change % (null baseline omitted)",data:top.map(x=>x.demand_change_percent),backgroundColor:"#0d9488"}]},options:{responsive:true,maintainAspectRatio:false}});
+            const body=document.getElementById("benchmarkRows");body.innerHTML="";data.products.forEach(x=>{const tr=document.createElement("tr");[x.product_id,x.current_units_sold,x.previous_units_sold,fmt(x.units_change_percent),x.current_actual_demand,x.previous_actual_demand,fmt(x.demand_change_percent),x.trend].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});body.appendChild(tr)});if(!data.products.length)body.innerHTML="<tr><td colspan='8'>No benchmark rows for this filter.</td></tr>";
+        }catch(error){document.getElementById("benchmarkNote").textContent=error.message;}}
+    function exportBenchmarkHistory(){const p=new URLSearchParams(),sku=document.getElementById("benchmarkProductFilter").value.trim(),s=document.getElementById("startDate").value,e=document.getElementById("endDate").value;if(s)p.set("start_date",s);if(e)p.set("end_date",e);if(sku)p.set("product_id",sku);window.location.href=`/api/benchmark-history/export?${p}`;}
+    async function loadOrderAnalytics(){
+        const p=new URLSearchParams(),sku=document.getElementById("orderProductFilter").value.trim(),s=document.getElementById("startDate").value,e=document.getElementById("endDate").value;if(sku)p.set("product_id",sku);if(s)p.set("start_date",s);if(e)p.set("end_date",e);
+        try{const response=await fetch(`/api/order-analytics?${p}`),data=await response.json();if(!response.ok)throw new Error(data.error||"Order analytics failed");
+            document.getElementById("orderRecordKpi").textContent=data.sales_record_count.toLocaleString();document.getElementById("orderUnitsKpi").textContent=data.total_sales_units.toLocaleString();document.getElementById("orderRevenueKpi").textContent=data.total_sales_value_inr===null?"Unavailable":data.total_sales_value_inr.toLocaleString(undefined,{maximumFractionDigits:2});document.getElementById("orderCountKpi").textContent=data.order_count_available?data.order_count.toLocaleString():"Unavailable";
+            document.getElementById("orderQuality").textContent=`Quality: ${data.quality.invalid_dates_excluded} invalid dates, ${data.quality.missing_product_ids_excluded} missing product IDs, ${data.quality.invalid_quantities_excluded} invalid quantities, ${data.quality.invalid_optional_prices} invalid optional prices, ${data.quality.duplicate_records_excluded} duplicates excluded.`;
+            document.getElementById("orderPeak").textContent=data.peak_period?`Peak daily sales period: ${data.peak_period.date} (${data.peak_period.units_sold} units sold).`:"No peak period available.";
+            document.getElementById("orderOptionalNotice").textContent=`Order status: ${data.status_available?"available":"not provided by source"}. Distinct order count: ${data.order_count_available?"available":"not provided by source"}. Revenue uses valid selling_price_inr × units_sold where available; missing/invalid price lines are omitted.`;
+            const configs=[["orderDailyChart","daily","Daily units sold"],["orderWeeklyChart","weekly","Weekly units sold"],["orderMonthlyChart","monthly","Monthly units sold"]];configs.forEach(([id,grain,label])=>{if(orderCharts[id])orderCharts[id].destroy();orderCharts[id]=createChart(id,{type:"line",data:{labels:data[grain].labels,datasets:[{label,data:data[grain].units_sold,borderColor:"#2563eb",backgroundColor:"rgba(37,99,235,.12)",fill:true,tension:.25}]},options:{responsive:true,maintainAspectRatio:false}})});
+            const top=data.products.slice(0,15);if(orderCharts.products)orderCharts.products.destroy();orderCharts.products=createChart("orderProductChart",{type:"bar",data:{labels:top.map(x=>x.product_id),datasets:[{label:"Units sold",data:top.map(x=>x.units_sold),backgroundColor:"#0d9488"}]},options:{responsive:true,maintainAspectRatio:false}});
+            const body=document.getElementById("orderProductRows");body.innerHTML="";data.products.forEach(x=>{const tr=document.createElement("tr");[x.product_id,x.units_sold,x.actual_customer_demand,x.sales_value_inr??"Unavailable"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});body.appendChild(tr)});if(!data.products.length)body.innerHTML="<tr><td colspan='4'>No matching sales rows.</td></tr>";
+        }catch(error){document.getElementById("orderQuality").textContent=error.message;}
+    }
+    function exportOrderAnalytics(){const p=new URLSearchParams(),sku=document.getElementById("orderProductFilter").value.trim(),s=document.getElementById("startDate").value,e=document.getElementById("endDate").value;if(sku)p.set("product_id",sku);if(s)p.set("start_date",s);if(e)p.set("end_date",e);window.location.href=`/api/order-analytics/export?${p}`;}
+    async function loadWarehouseOptimization(){
+        const p=new URLSearchParams();const sku=document.getElementById("warehouseSku").value.trim(),s=document.getElementById("startDate").value,e=document.getElementById("endDate").value;if(sku)p.set("product_id",sku);if(s)p.set("start_date",s);if(e)p.set("end_date",e);
+        try{const response=await fetch(`/api/warehouse-optimization?${p}`),data=await response.json();if(!response.ok)throw new Error(data.error||"Analysis failed");
+            const unavailable=[];if(!data.data_availability.storage_locations)unavailable.push("storage locations unavailable");if(!data.data_availability.warehouse_coordinates)unavailable.push("coordinates unavailable");if(!data.data_availability.capacity)unavailable.push("capacity unavailable");if(!data.data_availability.movement_records)unavailable.push("movement records unavailable");
+            document.getElementById("warehouseAvailability").textContent=`Data check: ${unavailable.join("; ")}. Velocity classifications are derived from observed historical demand.`;
+            document.getElementById("warehouseRoute").textContent=data.route.reason;
+            const rows=document.getElementById("warehouseRows");rows.innerHTML="";data.products.forEach(x=>{const tr=document.createElement("tr");[x.product_id,x.velocity_class,x.total_observed_demand.toFixed(1),x.average_demand_per_observed_day.toFixed(2),x.observed_days,x.current_stock??"Unavailable",x.placement_recommendation].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});rows.appendChild(tr)});if(!data.products.length)rows.innerHTML="<tr><td colspan='7'>No demand observations match the filters.</td></tr>";
+            if(warehouseVelocityChart)warehouseVelocityChart.destroy();const top=data.products.slice(0,15);warehouseVelocityChart=createChart("warehouseVelocityChart",{type:"bar",data:{labels:top.map(x=>x.product_id),datasets:[{label:"Average observed demand per observed day",data:top.map(x=>x.average_demand_per_observed_day),backgroundColor:"#7c3aed"}]},options:{responsive:true,maintainAspectRatio:false}});
+        }catch(error){document.getElementById("warehouseAvailability").textContent=error.message;}
+    }
+    function exportWarehouseOptimization(){const p=new URLSearchParams();const sku=document.getElementById("warehouseSku").value.trim(),s=document.getElementById("startDate").value,e=document.getElementById("endDate").value;if(sku)p.set("product_id",sku);if(s)p.set("start_date",s);if(e)p.set("end_date",e);window.location.href=`/api/warehouse-optimization/export?${p}`;}
+    async function loadRecommendations() {
+        const p=new URLSearchParams({frequency:document.getElementById("forecastFrequency").value,horizon:document.getElementById("forecastHorizon").value});
+        const sku=document.getElementById("recommendationSku").value.trim(); if(sku)p.set("product_id",sku);
+        const s=document.getElementById("startDate").value,e=document.getElementById("endDate").value;if(s)p.set("start_date",s);if(e)p.set("end_date",e);
+        try {
+            const response=await fetch(`/api/inventory-recommendations?${p}`),data=await response.json(); if(!response.ok)throw new Error(data.error||"Unable to load recommendations");
+            const list=data.recommendations; document.getElementById("recommendationSummary").textContent=`${data.recommendation_summary.total_skus} SKUs • ${data.recommendation_summary.critical_skus} critical • ${data.recommendation_summary.overstock_skus} overstock. ${data.recommendation_summary.basis}`;
+            const counts={};list.forEach(x=>counts[x.priority]=(counts[x.priority]||0)+1); if(recommendationChart)recommendationChart.destroy();
+            recommendationChart=createChart("recommendationChart",{type:"bar",data:{labels:Object.keys(counts),datasets:[{label:"SKU count",data:Object.values(counts),backgroundColor:"#0d9488"}]},options:{responsive:true,maintainAspectRatio:false}});
+            const body=document.getElementById("recommendationRows");body.innerHTML="";
+            list.forEach(x=>{const tr=document.createElement("tr");[x.product_id,x.priority,x.forecast_demand,x.available_stock??"Unknown",x.safety_stock_recommendation??"Not calculated",x.recommended_reorder_quantity??"Unavailable",x.stockout_risk,x.overstock?"Yes":"No",x.reason].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});body.appendChild(tr)});
+            if(!list.length)body.innerHTML="<tr><td colspan='9'>No recommendations available for these filters.</td></tr>";
+        } catch(error){document.getElementById("recommendationSummary").textContent=error.message;}
+    }
+    function exportRecommendations(){const p=new URLSearchParams({frequency:document.getElementById("forecastFrequency").value,horizon:document.getElementById("forecastHorizon").value});const sku=document.getElementById("recommendationSku").value.trim(),s=document.getElementById("startDate").value,e=document.getElementById("endDate").value;if(sku)p.set("product_id",sku);if(s)p.set("start_date",s);if(e)p.set("end_date",e);window.location.href=`/api/inventory-recommendations/export?${p}`;}
+    async function loadForecast() {
+        const p=new URLSearchParams({frequency:document.getElementById("forecastFrequency").value,horizon:document.getElementById("forecastHorizon").value});
+        const start=document.getElementById("startDate").value, end=document.getElementById("endDate").value;
+        if(start)p.set("start_date",start); if(end)p.set("end_date",end);
+        try {
+            const response=await fetch(`/api/forecast?${p}`), data=await response.json();
+            if(!response.ok) throw new Error(data.error || "Forecast failed");
+            document.getElementById("forecastInfo").textContent=`${data.model}; trained on ${data.training_data.valid_rows} valid historical rows across ${data.training_data.sku_count} SKUs through ${data.training_data.last_training_period}.`;
+            const m=data.metrics; document.getElementById("forecastMetrics").textContent=`Chronological holdout: MAE ${m.mae.toFixed(2)}, RMSE ${m.rmse.toFixed(2)}, R² ${m.r2===null?"not meaningful":m.r2.toFixed(3)} (${m.evaluation_periods} SKU-periods).`;
+            const byDate={}; data.predictions.forEach(r=>byDate[r.date]=(byDate[r.date]||0)+r.predicted_demand);
+            const labels=data.actual_series.labels.concat(Object.keys(byDate));
+            if(forecastChart)forecastChart.destroy();
+            forecastChart=createChart("forecastChart",{type:"line",data:{labels,datasets:[{label:"Historical actual demand",data:data.actual_series.values.concat(Array(Object.keys(byDate).length).fill(null)),borderColor:"#2563eb"},{label:"Forecast demand",data:Array(data.actual_series.values.length).fill(null).concat(Object.values(byDate)),borderColor:"#ea580c",borderDash:[6,4]}]},options:{responsive:true,maintainAspectRatio:false}});
+            const body=document.getElementById("forecastRows"); body.innerHTML="";
+            data.predictions.forEach(r=>{const tr=document.createElement("tr"); [r.product_id,r.date,r.predicted_demand,r.available_stock??"Unavailable",r.reorder_point??"Unavailable",r.potential_shortage?"Potential shortage":"No shortage indicated"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});body.appendChild(tr)});
+        } catch(error) { document.getElementById("forecastInfo").textContent=error.message; document.getElementById("forecastMetrics").textContent=""; }
+    }
+    function exportForecast(){const p=new URLSearchParams({frequency:document.getElementById("forecastFrequency").value,horizon:document.getElementById("forecastHorizon").value});const s=document.getElementById("startDate").value,e=document.getElementById("endDate").value;if(s)p.set("start_date",s);if(e)p.set("end_date",e);window.location.href=`/api/forecast/export?${p}`;}
+    function currentParams() {
+        const p = new URLSearchParams();
+        const values = {product_id: document.getElementById("productSearch").value.trim(), store_id: document.getElementById("storeSearch").value.trim(), status: document.getElementById("statusFilter").value, start_date: document.getElementById("startDate").value, end_date: document.getElementById("endDate").value};
+        Object.entries(values).forEach(([k,v]) => { if(v) p.set(k,v); });
+        return p;
+    }
+    function applyDateFilter() { const s=document.getElementById("startDate"), e=document.getElementById("endDate"); e.min=s.value; s.max=e.value; reloadActiveDashboardSection(); }
+    function clearDateFilter() { document.getElementById("startDate").value=""; document.getElementById("endDate").value=""; document.getElementById("endDate").min=""; document.getElementById("startDate").max=""; reloadActiveDashboardSection(); }
+    async function loadHistoricalDemand() {
+        try {
+            const params = new URLSearchParams();
+            ["start_date", "end_date"].forEach(key => { const id=key === "start_date" ? "startDate" : "endDate"; const value=document.getElementById(id).value; if(value) params.set(key,value); });
+            const response = await fetch(`/api/historical-demand?${params}`);
+            if(!response.ok) throw new Error("Historical analytics unavailable");
+            const data = await response.json();
+            document.getElementById("historyEmpty").textContent = data.empty ? "No valid historical demand records match this date range." : "";
+            document.getElementById("historicalQuality").textContent = `Data quality: ${data.quality.valid_records} valid rows; ${data.quality.invalid_records_excluded} invalid and ${data.quality.duplicate_records_excluded} duplicate rows excluded.`;
+            const configs = [
+                ["historyDaily","line",data.aggregations.daily,"Daily actual customer demand"],
+                ["historyWeekly","bar",data.aggregations.weekly,"Weekly actual customer demand"],
+                ["historyMonthly","bar",data.aggregations.monthly,"Monthly actual customer demand"],
+                ["historyProducts","bar",{labels:data.products.slice(0,10).map(p=>p.product_id),values:data.products.slice(0,10).map(p=>p.actual_customer_demand)},"Actual customer demand"]
+            ];
+            configs.forEach(([id,type,series,label]) => {
+                if(historicalCharts[id]) historicalCharts[id].destroy();
+                historicalCharts[id] = createChart(id, {type, data:{labels:series.labels,datasets:[{label,data:series.values,backgroundColor:type==="line"?"rgba(37,99,235,.15)":"#0d9488",borderColor:"#2563eb",fill:type==="line",tension:.25}]}, options:{responsive:true,maintainAspectRatio:false}});
+            });
+        } catch(error) { document.getElementById("historyEmpty").textContent="Unable to load historical demand analytics."; console.error(error); }
+    }
+    function exportHistoricalDemand() { const params=new URLSearchParams(); ["start_date","end_date"].forEach(key=>{const value=document.getElementById(key==="start_date"?"startDate":"endDate").value;if(value)params.set(key,value)}); window.location.href=`/api/historical-demand/export?${params}`; }
+    async function loadAnalytics() {
+        try {
+            const response = await fetch(`/api/analytics?${currentParams()}`);
+
+            if (!response.ok) {
+                throw new Error("Analytics API failed");
+            }
+
+            const data = await response.json();
+
+            document.getElementById("analyticsMessage").textContent = data.empty ? "No records match this date range and filter selection." : "";
+
+            if (demandChart) demandChart.destroy();
+            if (storeChart) storeChart.destroy();
+            if (riskChart) riskChart.destroy();
+            demandChart = createChart("demandChart", {
+                type: "line",
+                data: {
+                    labels: data.daily_labels,
+                    datasets: [{
+                        label: "Predicted Demand",
+                        data: data.daily_values,
+                        borderColor: "#2563eb",
+                        backgroundColor: "rgba(37, 99, 235, 0.12)",
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+
+            storeChart = createChart("storeChart", {
+                type: "bar",
+                data: {
+                    labels: data.store_labels,
+                    datasets: [{
+                        label: "Predicted Demand",
+                        data: data.store_values,
+                        backgroundColor: "#0d9488"
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+
+            riskChart = createChart("riskChart", {
+                type: "doughnut",
+                data: {
+                    labels: data.risk_labels,
+                    datasets: [{
+                        data: data.risk_values
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: "top"
+                        }
+                    },
+                    cutout: "65%"
+                }
+            });
+
+        } catch (error) {
+            console.error("Analytics error:", error);
+        }
+    }
+
+    async function loadSummary() {
+        try {
+            const response = await fetch("/api/summary");
+
+            if (!response.ok) {
+                throw new Error("Summary API failed");
+            }
+
+            const data = await response.json();
+
+            document.getElementById("total").textContent =
+                data.total_records.toLocaleString();
+
+            document.getElementById("healthy").textContent =
+                data.healthy.toLocaleString();
+
+            document.getElementById("medium").textContent =
+                data.medium_risk.toLocaleString();
+
+            document.getElementById("high").textContent =
+                data.high_risk.toLocaleString();
+
+            document.getElementById("reorder").textContent =
+                data.total_reorder_units.toLocaleString();
+
+            const total = data.total_records || 1;
+
+            document.getElementById("riskOverview").innerHTML = `
+                <p>Healthy: ${((data.healthy / total) * 100).toFixed(1)}%</p>
+                <p>Medium Risk: ${((data.medium_risk / total) * 100).toFixed(1)}%</p>
+                <p>High Risk: ${((data.high_risk / total) * 100).toFixed(1)}%</p>
+            `;
+
+        } catch (error) {
+            document.getElementById("riskOverview").textContent =
+                "Unable to load dashboard summary.";
+        }
+    }
+
+    async function loadInventory() {
+        const table = document.getElementById("inventoryTable");
+        const message = document.getElementById("message");
+
+        const productId =
+            document.getElementById("productSearch").value.trim();
+
+        const storeId =
+            document.getElementById("storeSearch").value.trim();
+
+        const status =
+            document.getElementById("statusFilter").value;
+
+        const params = currentParams();
+
+        if (productId) params.set("product_id", productId);
+        if (storeId) params.set("store_id", storeId);
+        if (status) params.set("status", status);
+
+        message.textContent = "Loading inventory...";
+        table.innerHTML = "";
+
+        try {
+            const response = await fetch(
+                `/api/inventory?${params.toString()}`
+            );
+
+            if (!response.ok) {
+                throw new Error("Inventory API failed");
+            }
+
+            const data = await response.json();
+            const records = data.records;
+
+            if (records.length === 0) {
+                table.innerHTML =
+                    '<tr><td colspan="6">No matching records found.</td></tr>';
+            }
+
+            records.slice(0, 100).forEach(item => {
+                const row = document.createElement("tr");
+
+                const productCell = document.createElement("td");
+                const productButton = document.createElement("button");
+
+                productButton.className = "product-link";
+                productButton.textContent = item.product_id;
+
+                productButton.onclick = () => {
+                    viewProduct(item.product_id);
+                };
+
+                productCell.appendChild(productButton);
+                row.appendChild(productCell);
+
+                const values = [
+                    item.store_id,
+                    Number(item.predicted_demand).toFixed(2),
+                    item.stock_available_at_start,
+                    item.reorder_quantity
+                ];
+
+                values.forEach(value => {
+                    const cell = document.createElement("td");
+                    cell.textContent = value ?? "";
+                    row.appendChild(cell);
+                });
+
+                const statusCell = document.createElement("td");
+                const badge = document.createElement("span");
+
+                badge.className = "status";
+
+                if (item.inventory_status === "Healthy") {
+                    badge.classList.add("status-healthy");
+                } else if (item.inventory_status === "Medium Risk") {
+                    badge.classList.add("status-medium");
+                } else {
+                    badge.classList.add("status-high");
+                }
+
+                badge.textContent = item.inventory_status;
+
+                statusCell.appendChild(badge);
+                row.appendChild(statusCell);
+
+                table.appendChild(row);
+            });
+
+            message.textContent =
+                `Found ${data.total_records} matching records. Showing ${Math.min(records.length, 100)}.`;
+
+        } catch (error) {
+            message.textContent = "Unable to load inventory.";
+            console.error(error);
+        }
+    }
+
+    async function viewProduct(productId) {
+        const section = document.getElementById("productDetails");
+        const table = document.getElementById("productDetailsTable");
+
+        section.style.display = "block";
+        document.getElementById("selectedProduct").textContent =
+            "Product ID: " + productId;
+
+        table.innerHTML = "<tr><td colspan='5'>Loading...</td></tr>";
+
+        try {
+            const response = await fetch(
+                `/api/product/${encodeURIComponent(productId)}`
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to load product");
+            }
+
+            const records = await response.json();
+
+            const totalDemand = records.reduce(
+                (sum, item) => sum + Number(item.predicted_demand || 0), 0
+            );
+
+            const totalStock = records.reduce(
+                (sum, item) => sum + Number(item.stock_available_at_start || 0), 0
+            );
+
+            const totalReorder = records.reduce(
+                (sum, item) => sum + Number(item.reorder_quantity || 0), 0
+            );
+
+            document.getElementById("detailRecords").textContent =
+                records.length;
+
+            document.getElementById("detailDemand").textContent =
+                totalDemand.toFixed(2);
+
+            document.getElementById("detailStock").textContent =
+                totalStock;
+
+            document.getElementById("detailReorder").textContent =
+                totalReorder;
+
+            table.innerHTML = "";
+
+            records.forEach(item => {
+                const row = document.createElement("tr");
+
+                const values = [
+                    item.store_id,
+                    Number(item.predicted_demand || 0).toFixed(2),
+                    item.stock_available_at_start,
+                    item.reorder_quantity,
+                    item.inventory_status
+                ];
+
+                values.forEach(value => {
+                    const cell = document.createElement("td");
+                    cell.textContent = value ?? "";
+                    row.appendChild(cell);
+                });
+
+                table.appendChild(row);
+            });
+
+            section.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+
+        } catch (error) {
+            table.innerHTML =
+                "<tr><td colspan='5'>Unable to load product details.</td></tr>";
+
+            console.error(error);
+        }
+    }
+
+    function closeProductDetails() {
+        document.getElementById("productDetails").style.display = "none";
+    }
+
+    function exportInventory() {
+        const params = currentParams();
+
+        const productId =
+            document.getElementById("productSearch").value.trim();
+
+        const storeId =
+            document.getElementById("storeSearch").value.trim();
+
+        const status =
+            document.getElementById("statusFilter").value;
+
+
+        window.location.href =
+            `/api/export?${params.toString()}`;
+    }
+
+    function clearFilters() {
+        document.getElementById("productSearch").value = "";
+        document.getElementById("storeSearch").value = "";
+        document.getElementById("statusFilter").value = "";
+        clearDateFilter();
+    }
+
+    // Analytics and inventory data are loaded on first visit to their section.
+    fetch("/api/notifications/count").then(r=>r.json()).then(d=>document.getElementById("notificationCount").textContent=d.unread_count).catch(()=>{});
+</script>
+
+<script>
+(function(){
+ const main=document.querySelector('main'),nav=document.querySelector('.side nav');if(!main||!nav)return;
+ const titles={overview:'Inventory Dashboard','historical-demand':'Historical Demand Analysis','predictive-forecast':'Predictive Demand Forecast','inventory-recommendations':'Intelligent Inventory Recommendations','warehouse-optimization':'Smart Warehouse Optimization','order-analytics':'Advanced Order Analytics','benchmark-history':'Benchmark History','inventory-table':'Inventory Records','inventory-risk-overview':'Inventory Risk Overview'};
+ const loaders={overview:()=>Promise.all([loadSummary(),loadAnalytics()]),'historical-demand':loadHistoricalDemand,'predictive-forecast':loadForecast,'inventory-recommendations':loadRecommendations,'warehouse-optimization':loadWarehouseOptimization,'order-analytics':loadOrderAnalytics,'benchmark-history':loadBenchmarkHistory,'inventory-table':loadInventory};
+ const loaded=new Set();let inflight=new Map();
+ window.loadDashboardSection=function(key,force=false){const loader=loaders[key];if(!loader)return Promise.resolve();const cacheKey=key;if(!force&&loaded.has(cacheKey))return Promise.resolve();if(inflight.has(cacheKey))return inflight.get(cacheKey);const task=Promise.resolve().then(loader).then(()=>loaded.add(cacheKey)).catch(error=>console.error('Dashboard section load failed:',error)).finally(()=>inflight.delete(cacheKey));inflight.set(cacheKey,task);return task};
+ window.reloadActiveDashboardSection=function(){const key=(location.hash||'#overview').slice(1);if(key==='overview')return loadAnalytics();loaded.delete(key);return window.loadDashboardSection(key,true)};
+ function renderSection(){const id=(location.hash||'#overview').slice(1),key=titles[id]?id:'overview',visible=new Set(key==='overview'?['overview','inventory-risk-overview']: [key]);main.querySelectorAll(':scope > section,:scope > .cards').forEach(el=>{if(el.id==='productDetails')return;const show=visible.has(el.id)||el.classList.contains('chart-grid')&&key==='overview'||el.classList.contains('cards')&&key==='overview';el.classList.toggle('dashboard-page-hidden',!show)});nav.querySelectorAll('a').forEach(a=>a.classList.remove('active'));nav.querySelectorAll('a[href^="/dashboard#"]').forEach(a=>a.classList.toggle('active',a.pathname===location.pathname&&a.hash==='#'+key));const heading=main.querySelector('#overview h2');if(heading)heading.textContent=titles[key]||titles.overview;const topHeading=document.querySelector('header h1');if(topHeading)topHeading.textContent=titles[key]||titles.overview;window.scrollTo({top:0,behavior:'instant'});closeMobileNav();window.loadDashboardSection(key);requestAnimationFrame(()=>{if(window.Chart?.getChart)main.querySelectorAll(':scope > section:not(.dashboard-page-hidden) canvas,:scope > .chart-grid:not(.dashboard-page-hidden) canvas').forEach(canvas=>Chart.getChart(canvas)?.resize())})}
+ nav.querySelectorAll('a[href^="/dashboard#"]').forEach(a=>a.addEventListener('click',event=>{if(a.pathname!==location.pathname)return;event.preventDefault();if(location.hash===a.hash)renderSection();else location.hash=a.hash}));window.addEventListener('hashchange',renderSection);if(window.Chart)Chart.defaults.animation.duration=220;renderSection();
+})();
+</script></body>
+</html>
+
+
+
+
+

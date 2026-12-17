@@ -1,0 +1,23 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Python environments and generated files
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Runtime state and logs
+instance/*.sqlite
+instance/*.sqlite3
+instance/*.db
+*.log
+
+# OS/editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/

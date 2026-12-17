@@ -1,0 +1,50 @@
+<aside class="side" id="{{ workspace_sidebar_id }}">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">▦</span>
+    <div class="brand-copy"><strong>SmartWare</strong>
+    <small>{{ workspace_label|upper }}</small>
+    </div>
+  </div>
+  <nav aria-label="{{ workspace_nav_label|default('Workspace navigation') }}">
+    {% if workspace_role == "admin" %}
+      <small class="nav-group">WORKSPACE</small>
+      <a href="/admin#overview">Admin Overview</a>
+      <a href="/admin#analytics">Analytics Modules</a>
+      <small class="nav-group">OPERATIONS</small>
+      <a href="/admin#customer-management">Customer Management</a>
+      <a href="/admin#customer-orders">Customer Orders</a>
+      <a href="/admin#delivery-orders">Delivery Status</a>
+      <small class="nav-group">FULFILLMENT</small>
+      <a href="/admin#delivery-agents">Delivery Agents</a>
+      <a href="/admin#delivery-assignments">Assignments</a>
+      <small class="nav-group">INVENTORY</small>
+      <a href="/admin#inventory">Inventory Management</a>
+      <a href="/admin#products">Product Records</a>
+      <small class="nav-group">ANALYTICS</small>
+      <a href="/dashboard#historical-demand">Historical Demand</a>
+      <a href="/dashboard#predictive-forecast">Demand Forecasting</a>
+      <a href="/dashboard#inventory-recommendations">Inventory Recommendations</a>
+      <a href="/dashboard#warehouse-optimization">Warehouse Optimization</a>
+      <a href="/dashboard#order-analytics">Sales Analytics</a>
+      <a href="/dashboard#benchmark-history">Benchmark History</a>
+    {% elif workspace_role == "customer" %}
+      <small class="nav-group">WORKSPACE</small>
+      <a href="/customer#overview">Dashboard Overview</a>
+      <small class="nav-group">OPERATIONS</small>
+      <a href="/customer#catalogue">Product Catalogue</a>
+      <a href="/customer#orders">My Orders</a>
+      <small class="nav-group">ACCOUNT</small>
+      <a href="/customer/profile">My Profile &amp; Settings</a>
+    {% elif workspace_role == "delivery_agent" %}
+      <small class="nav-group">DELIVERIES</small>
+      <a href="/delivery-agent/dashboard#assignments">My Assigned Deliveries</a>
+    {% endif %}
+  </nav>
+  <div class="sidebar-profile">
+    <span class="sidebar-avatar" aria-hidden="true">{{ (customer_name if workspace_role == "customer" else agent_name if workspace_role == "delivery_agent" else "A")[:1]|upper }}</span>
+    <span class="sidebar-profile-copy"><strong>{{ customer_name if workspace_role == "customer" else agent_name if workspace_role == "delivery_agent" else "Administrator" }}</strong><small>{{ "Customer" if workspace_role == "customer" else "Delivery Agent" if workspace_role == "delivery_agent" else "Admin" }}</small></span>
+  </div>
+</aside>
+{% include "workspace_chatbot.html" %}
+<div class="workspace-backdrop" id="{{ workspace_backdrop_id }}"></div>
+<script src="{{ url_for('static', filename='workspace-dialogs.js', v='20261217-4') }}" defer></script>

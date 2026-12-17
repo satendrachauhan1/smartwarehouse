@@ -1,0 +1,9 @@
+<button class="smartware-chat-launcher" id="smartwareChatLauncher" type="button" aria-label="Open SmartWare AI assistant" aria-expanded="false"><span class="launcher-orbit" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8 14.4 9.6 21.2 12l-6.8 2.4L12 21.2l-2.4-6.8L2.8 12l6.8-2.4L12 2.8Z"/></svg></span><span>Ask SmartWare</span><span class="launcher-ping" aria-hidden="true"></span></button>
+<section class="smartware-chat" id="smartwareChat" aria-label="SmartWare AI assistant" hidden>
+  <header class="smartware-chat-head"><span class="chat-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3.5 20 12l8.5 4-8.5 4-4 8.5L12 20l-8.5-4 8.5-4 4-8.5Z"/><circle cx="25.5" cy="7" r="1.5"/></svg></span><div><strong>SmartWare Assistant</strong><small><i class="chat-online"></i> Gemini AI · Application help</small></div><button type="button" class="chat-close" id="smartwareChatClose" aria-label="Close assistant">×</button></header>
+  <div class="smartware-chat-messages" id="smartwareChatMessages" aria-live="polite"><p class="chat-welcome">Welcome! I can help you find your way around SmartWare.</p><div class="chat-suggestions" id="smartwareChatSuggestions"><button type="button">How do I check stock?</button><button type="button">How do forecasts work?</button><button type="button">How can I track an order?</button><button type="button">Where can I download reports?</button></div></div>
+  <form class="smartware-chat-form" id="smartwareChatForm"><label class="sr-only" for="smartwareChatInput">Message SmartWare Assistant</label><textarea id="smartwareChatInput" rows="1" maxlength="2000" placeholder="Ask a question…" required></textarea><button type="submit" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 17 8-17 8 3-8-3-8Zm3 8h14"/></svg></button></form>
+</section>
+<script src="{{ url_for('static', filename='smartware-chat.js', v='4') }}" defer></script>
+
+

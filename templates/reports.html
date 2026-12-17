@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>SmartWare Reports</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow-x: hidden; background: #f3f6fb; color: #18243a; font: 14px "Segoe UI", Arial, sans-serif; }
+    main { max-width: 1000px; margin: 32px auto; padding: 0 18px; }
+    .panel { padding: 24px; border: 1px solid #e2e8f0; border-radius: 13px; background: #fff; box-shadow: 0 3px 14px #172b4d0a; }
+    #reportForm { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 15px; align-items: end; }
+    label { display: grid; min-width: 0; gap: 6px; color: #536176; font-size: 12px; font-weight: 600; }
+    input, select { width: 100%; min-width: 0; padding: 11px; border: 1px solid #d2dbe7; border-radius: 8px; }
+    #reportForm button { min-height: 44px; padding: 11px; border: 0; border-radius: 8px; background: #315efb; color: #fff; font-weight: 600; cursor: pointer; }
+    .msg { display: none; padding: 10px; border-radius: 7px; background: #fff4e5; }
+    @media (max-width: 600px) {
+      main { margin: 16px auto; padding: 0 10px; }
+      .panel { padding: 16px; }
+      #reportForm { grid-template-columns: 1fr; }
+    }
+  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='workspace-header.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='admin-shell.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='smartware-theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='workspace-layout.css', v='20261217-11') }}">
+</head>
+<body class="workspace-page">
+  {% include "admin_sidebar.html" %}
+  <div class="main">
+    {% set admin_header_title = "Professional Reports" %}{% include "admin_header.html" %}
+    <main class="content">
+      <section class="panel">
+        <h1>Professional Reports</h1>
+        <p>Download filtered records and analytics as CSV or PDF. PDFs include up to 2,000 rows; CSV includes the complete result set.</p>
+        <form id="reportForm">
+          <label>Report type<select id="type"><option value="inventory">Inventory</option><option value="historical-demand">Historical Demand</option><option value="forecast">Demand Forecast</option><option value="recommendations">Inventory Recommendations</option><option value="warehouse">Warehouse Optimization</option><option value="sales">Advanced Sales Analytics</option><option value="benchmark">Benchmark History</option></select></label>
+          <label>Start date<input id="start" type="date"></label>
+          <label>End date<input id="end" type="date"></label>
+          <label>Product ID<input id="product" placeholder="Optional SKU"></label>
+          <label>Store ID (inventory only)<input id="store" placeholder="Optional store"></label>
+          <label>Forecast frequency<select id="frequency"><option>daily</option><option>weekly</option><option>monthly</option></select></label>
+          <label>Forecast horizon<input id="horizon" type="number" min="1" max="90" value="14"></label>
+          <button type="button" onclick="download('csv')">Download CSV</button>
+          <button type="button" onclick="download('pdf')">Download PDF</button>
+        </form>
+        <p class="msg" id="message" role="status"></p>
+      </section>
+    </main>
+  </div>
+  <script src="{{ url_for('static', filename='workspace-shell.js') }}"></script>
+  <script>
+    function download(format) {
+      const type = document.getElementById('type').value;
+      const params = new URLSearchParams();
+      for (const [key, id] of [['start_date', 'start'], ['end_date', 'end'], ['product_id', 'product'], ['store_id', 'store'], ['frequency', 'frequency'], ['horizon', 'horizon']]) {
+        const value = document.getElementById(id).value.trim();
+        if (value) params.set(key, value);
+      }
+      if (params.has('start_date') && params.has('end_date') && params.get('start_date') > params.get('end_date')) {
+        const message = document.getElementById('message');
+        message.textContent = 'End date must be on or after start date.';
+        message.style.display = 'block';
+        return;
+      }
+      const query = params.toString();
+      window.location.href = `/api/reports/${encodeURIComponent(type)}/${format}${query ? '?' + query : ''}`;
+    }
+  </script>
+</body>
+</html>
