@@ -49,12 +49,14 @@ def forecast_demand(source, frequency="daily", horizon=14, product_id=None):
         except ValueError:
             continue
         # Sequential index only; no calendar/future covariates. Evaluation fits on past rows only.
-        model = RandomForestRegressor(n_estimators=100, max_depth=5, random_state=42)
+        # A compact deterministic forest keeps the all-SKU dashboard request
+        # responsive while retaining the same chronological evaluation method.
+        model = RandomForestRegressor(n_estimators=16, max_depth=5, random_state=42)
         model.fit(np.arange(len(train)).reshape(-1,1), train.values)
         actual_pred = np.maximum(0, model.predict(np.arange(len(train),len(group)).reshape(-1,1)))
         evaluations.extend(zip(test.values, actual_pred))
         # Refit using all available history only after holdout evaluation.
-        final_model = RandomForestRegressor(n_estimators=100, max_depth=5, random_state=42)
+        final_model = RandomForestRegressor(n_estimators=16, max_depth=5, random_state=42)
         final_model.fit(np.arange(len(group)).reshape(-1,1), group.values)
         future_x = np.arange(len(group),len(group)+horizon).reshape(-1,1)
         future_values = np.maximum(0, final_model.predict(future_x))

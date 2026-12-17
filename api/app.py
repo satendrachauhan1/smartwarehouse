@@ -10,6 +10,7 @@ import json
 import secrets
 import logging
 import os
+from functools import lru_cache
 from flask import session, g
 from werkzeug.exceptions import HTTPException
 from xml.sax.saxutils import escape
@@ -30,6 +31,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.models.forecasting import forecast_demand
+from src.models.forecast_comparison import compare_forecast_models
 from src.models.inventory_recommendations import recommend_inventory
 from src.models.warehouse_optimization import analyze_warehouse
 from src.models.order_analytics import analyze_sales_records
@@ -304,6 +306,9 @@ def historical_demand():
         if raw is None: return jsonify({"error": "Historical sales data not found"}), 404
         df, quality = prepare_historical_demand(raw)
         df = historical_date_filter(df)
+        selected_sku = request.args.get("product_id", "").strip()
+        if selected_sku:
+            df = df[df.product_id.astype(str).str.strip() == selected_sku]
         df["week"] = df["date"].dt.to_period("W-SUN").dt.start_time.dt.strftime("%Y-%m-%d")
         df["month"] = df["date"].dt.to_period("M").dt.strftime("%Y-%m")
         groupings = {}
@@ -383,6 +388,70 @@ def export_forecast():
         payload, status = error
         return jsonify(payload), status
     return send_file(io.BytesIO(pd.DataFrame(result["predictions"]).to_csv(index=False).encode("utf-8")), mimetype="text/csv", as_attachment=True, download_name="smartware_demand_forecast.csv")
+
+
+@lru_cache(maxsize=12)
+def _cached_forecast_model_comparison(file_mtime_ns, file_size, frequency, product_id, start_text, end_text):
+    # Cache by source-file signature and filters: historical CSV comparisons are
+    # deterministic and should not refit the models every time the panel opens.
+    raw = pd.read_csv(HISTORICAL_SALES_FILE, usecols=["date", "product_id", "units_sold", "customer_demand_observed"], low_memory=False)
+    df, quality = prepare_historical_demand(raw)
+    try:
+        start = pd.to_datetime(start_text, errors="raise") if start_text else None
+        end = pd.to_datetime(end_text, errors="raise") if end_text else None
+    except (ValueError, TypeError) as error:
+        raise ValueError("Invalid date. Use YYYY-MM-DD.") from error
+    if start is not None and end is not None and end < start:
+        raise ValueError("End date must be on or after start date.")
+    if start is not None: df = df[df.date >= start]
+    if end is not None: df = df[df.date < end + pd.Timedelta(days=1)]
+    result = compare_forecast_models(df, frequency, product_id)
+    result["training_data"] = {
+        "source": "Historical sales CSV",
+        "valid_rows_after_date_filter": int(len(df)),
+        "invalid_or_duplicate_rows_excluded": int(quality["input_records"] - quality["valid_records"]),
+        "last_business_date": df.date.max().strftime("%Y-%m-%d") if not df.empty else None,
+    }
+    return result
+
+
+def build_forecast_model_comparison():
+    if not HISTORICAL_SALES_FILE.exists():
+        return None, ({"error": "Historical sales data not found"}, 404)
+    frequency = request.args.get("frequency", "daily").strip().lower()
+    product_id = request.args.get("product_id", "").strip() or None
+    try:
+        stat = HISTORICAL_SALES_FILE.stat()
+        result = _cached_forecast_model_comparison(stat.st_mtime_ns, stat.st_size, frequency, product_id,
+                                                   request.args.get("start_date", "").strip(), request.args.get("end_date", "").strip())
+    except ValueError as error:
+        return None, ({"error": str(error)}, 400)
+    except Exception:
+        app.logger.exception("Forecast model comparison failed")
+        return None, ({"error": "Unable to compare forecasting models"}, 500)
+    return result, None
+
+
+@app.route("/api/forecast/model-comparison", methods=["GET"])
+def forecast_model_comparison():
+    result, error = build_forecast_model_comparison()
+    if error:
+        payload, status = error
+        return jsonify(payload), status
+    return jsonify(json_safe(result))
+
+
+@app.route("/api/forecast/model-comparison/export", methods=["GET"])
+def export_forecast_model_comparison():
+    result, error = build_forecast_model_comparison()
+    if error:
+        payload, status = error
+        return jsonify(payload), status
+    rows = [{**row, "frequency": result["frequency"], "evaluation_method": result["evaluation_method"],
+             "eligible_sku_count": result["eligible_sku_count"], "recommended_model": result["recommended_model"]}
+            for row in result["models"]]
+    return send_file(io.BytesIO(pd.DataFrame(rows).to_csv(index=False).encode("utf-8")),
+                     mimetype="text/csv", as_attachment=True, download_name="smartware_forecast_model_comparison.csv")
 
 
 def inventory_recommendation_response():

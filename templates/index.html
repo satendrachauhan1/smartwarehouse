@@ -342,6 +342,8 @@
         .card{position:relative;padding:19px;transition:transform .18s,box-shadow .18s}.card:hover,.chart-container:hover{transform:translateY(-2px);box-shadow:0 9px 24px #172b4d10}.card p{font-size:12px;font-weight:600;color:var(--muted)}.card h2{font-size:27px;margin-top:12px;letter-spacing:-.5px}
         .panel{padding:23px;margin-bottom:21px;scroll-margin-top:95px}.panel h3{font-size:16px;letter-spacing:-.2px;margin-bottom:14px}.panel>p{font-size:13px;color:var(--muted);margin-bottom:10px}
         .chart-container{height:340px;padding:19px;border-radius:12px;box-shadow:none;position:relative}.chart-container h3{font-size:14px;color:#344258}.chart-empty-state{position:absolute;left:12px;right:12px;top:54%;margin:0;text-align:center;color:var(--muted);font-size:13px;pointer-events:none}.chart-empty-state[hidden]{display:none}
+        .forecast-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 4px;color:var(--muted);font-size:13px}.forecast-pagination[hidden],#forecast-model-comparison[hidden]{display:none!important}.forecast-pagination>div{display:flex;gap:8px}.forecast-pagination button{min-height:38px;padding:8px 14px}.forecast-pagination button:disabled{opacity:.5;cursor:not-allowed}
+        @media(max-width:520px){.forecast-pagination{align-items:stretch;flex-direction:column}.forecast-pagination>div{justify-content:space-between}.forecast-pagination button{flex:1}}
         .chart-grid{gap:15px;margin:17px 0}.filter-controls,.date-filter-controls{gap:9px}.filter-controls input,.filter-controls select,.date-filter input{border-color:#d8e0ea;border-radius:8px;padding:10px 12px;color:var(--ink)}button{border-radius:8px;font-weight:600;font-size:12px;transition:.15s}button:hover{filter:brightness(.94)}
         table{min-width:720px}th,td{padding:12px 13px;border-bottom:1px solid #edf0f5;font-size:12px}th{font-size:10px;text-transform:uppercase;letter-spacing:.6px;background:#f7f9fc;color:#66748a;position:sticky;top:0}tbody tr:hover{background:#f8faff}
         .date-filter{box-shadow:0 3px 12px #172b4d08;border-color:var(--line);border-radius:13px}.details-card{scroll-margin-top:95px}
@@ -421,12 +423,31 @@
         <div class="filter-controls">
             <select id="forecastFrequency"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select>
             <input id="forecastHorizon" type="number" min="1" max="90" value="14" aria-label="Forecast periods">
-            <button onclick="loadForecast()">Generate Forecast</button>
+            <input id="forecastSku" type="search" placeholder="Optional product ID" aria-label="Forecast product ID">
+            <button id="generateForecastButton" onclick="loadForecast()">Generate Forecast</button>
             <button onclick="exportForecast()">Export Forecast CSV</button>
+            <button type="button" id="forecastComparisonToggle" aria-expanded="false" onclick="toggleForecastComparison()">Compare Algorithms</button>
         </div>
-        <p id="forecastInfo"></p><p id="forecastMetrics"></p>
+        <p id="forecastInfo" aria-live="polite">Choose filters, then click Generate Forecast to create predictions.</p><p id="forecastMetrics"></p>
         <div class="chart-container"><h3>Actual and Forecast Demand</h3><canvas id="forecastChart"></canvas></div>
-        <table><thead><tr><th>SKU</th><th>Forecast Date</th><th>Predicted Demand</th><th>Available Stock</th><th>Reorder Point</th><th>Potential Shortage</th></tr></thead><tbody id="forecastRows"></tbody></table>
+        <table><thead><tr><th>SKU</th><th>Forecast Date</th><th>Predicted Demand</th><th>Available Stock</th><th>Reorder Point</th><th>Potential Shortage</th></tr></thead><tbody id="forecastRows"><tr><td colspan="6">No forecast generated yet.</td></tr></tbody></table>
+        <div id="forecastPagination" class="forecast-pagination" hidden>
+            <span id="forecastPageSummary" aria-live="polite"></span>
+            <div><button type="button" id="forecastPreviousPage" onclick="changeForecastPage(-1)">Previous</button><button type="button" id="forecastNextPage" onclick="changeForecastPage(1)">Next</button></div>
+        </div>
+        <div class="panel" id="forecast-model-comparison" style="margin-top:20px" hidden>
+            <h3>Forecast Algorithm Comparison</h3>
+            <p>Algorithms are compared using the same chronological 80/20 holdout for each SKU. This section reports measured holdout errors; it does not alter the forecast model used above.</p>
+            <div class="filter-controls">
+                <input id="comparisonSku" type="search" placeholder="Optional product ID">
+                <button type="button" onclick="loadForecastModelComparison()">Run Comparison Again</button>
+                <button type="button" onclick="exportForecastModelComparison()">Export Comparison CSV</button>
+            </div>
+            <p id="forecastComparisonInfo" aria-live="polite">Click Compare Algorithms to evaluate models on historical data.</p>
+            <div class="chart-container"><h3>Chronological Holdout Error</h3><canvas id="forecastComparisonChart"></canvas></div>
+            <table><thead><tr><th>Algorithm</th><th>MAE ↓</th><th>RMSE ↓</th><th>R²</th><th>Evaluated SKU-periods</th></tr></thead><tbody id="forecastComparisonRows"><tr><td colspan="5">Comparison has not been run.</td></tr></tbody></table>
+            <p id="forecastComparisonMethod"></p>
+        </div>
     </section>
     <section class="panel" id="inventory-recommendations">
 <h3>Intelligent Inventory Recommendations</h3>
@@ -660,8 +681,28 @@
     let demandChart, storeChart, riskChart;
     const historicalCharts = {};
     let forecastChart;
+    let forecastResults=[];
+    let forecastPage=1;
+    const forecastPageSize=20;
+    let forecastComparisonChart;
     let recommendationChart;
     let warehouseVelocityChart;
+    function renderForecastPage(){
+        const body=document.getElementById("forecastRows"),pagination=document.getElementById("forecastPagination"),summary=document.getElementById("forecastPageSummary");
+        if(!forecastResults.length){body.innerHTML="<tr><td colspan='6'>No forecast generated yet. Click Generate Forecast to begin.</td></tr>";pagination.hidden=true;return}
+        const pageCount=Math.ceil(forecastResults.length/forecastPageSize);forecastPage=Math.min(Math.max(1,forecastPage),pageCount);
+        const first=(forecastPage-1)*forecastPageSize,visible=forecastResults.slice(first,first+forecastPageSize),fragment=document.createDocumentFragment();body.innerHTML="";
+        visible.forEach(row=>{const tr=document.createElement("tr");[row.product_id,row.date,row.predicted_demand,row.available_stock??"Unavailable",row.reorder_point??"Unavailable",row.potential_shortage?"Potential shortage":"No shortage indicated"].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td)});fragment.appendChild(tr)});
+        body.appendChild(fragment);pagination.hidden=false;summary.textContent=`Showing ${first+1}–${Math.min(first+forecastPageSize,forecastResults.length)} of ${forecastResults.length} forecasts · Page ${forecastPage} of ${pageCount}`;
+        document.getElementById("forecastPreviousPage").disabled=forecastPage===1;document.getElementById("forecastNextPage").disabled=forecastPage===pageCount;
+    }
+    function changeForecastPage(direction){forecastPage+=direction;renderForecastPage()}
+    function toggleForecastComparison(){
+        const panel=document.getElementById("forecast-model-comparison"),button=document.getElementById("forecastComparisonToggle");
+        panel.hidden=!panel.hidden;button.setAttribute("aria-expanded",String(!panel.hidden));
+        button.textContent=panel.hidden?"Compare Algorithms":"Hide Comparison";
+        if(!panel.hidden)loadForecastModelComparison();
+    }
     const csrfToken=document.querySelector('meta[name="csrf-token"]').content;
     async function loadNotifications(){try{const severity=document.getElementById("notificationSeverity").value,p=new URLSearchParams();if(severity)p.set("severity",severity);const r=await fetch(`/api/notifications?${p}`),data=await r.json();if(!r.ok)throw Error(data.error||"Unable to load notifications");document.getElementById("notificationCount").textContent=data.unread_count;const list=document.getElementById("notificationList");list.innerHTML="";if(!data.notifications.length){list.textContent="No notifications for this filter.";return}data.notifications.forEach(n=>{const item=document.createElement("article");item.style="padding:12px 4px;border-bottom:1px solid #e2e8f0";const title=document.createElement("strong");title.textContent=`${n.severity} · ${n.title}`;const text=document.createElement("p");text.textContent=n.message;text.style="font-size:12px;color:#64748b";item.append(title,text);if(!n.is_read){const b=document.createElement("button");b.textContent="Mark read";b.onclick=async()=>{await fetch(`/api/notifications/${n.id}/read`,{method:"POST",headers:{"X-CSRF-Token":csrfToken}});loadNotifications()};item.appendChild(b)}list.appendChild(item)})}catch(e){document.getElementById("notificationList").textContent=e.message}}
     function toggleNotifications(){const panel=document.getElementById("notificationPanel");panel.style.display=panel.style.display==="none"?"block":"none";if(panel.style.display==="block")loadNotifications()}
@@ -718,10 +759,28 @@
     }
     function exportRecommendations(){const p=new URLSearchParams({frequency:document.getElementById("forecastFrequency").value,horizon:document.getElementById("forecastHorizon").value});const sku=document.getElementById("recommendationSku").value.trim(),s=document.getElementById("startDate").value,e=document.getElementById("endDate").value;if(sku)p.set("product_id",sku);if(s)p.set("start_date",s);if(e)p.set("end_date",e);window.location.href=`/api/inventory-recommendations/export?${p}`;}
     async function loadForecast() {
+        const info=document.getElementById("forecastInfo"), metrics=document.getElementById("forecastMetrics"), button=document.getElementById("generateForecastButton");
+        const chartContainer=document.getElementById("forecastChart")?.closest(".chart-container");
+        let chartStatus=chartContainer?.querySelector(".chart-empty-state");
+        if(chartContainer&&!chartStatus){chartStatus=document.createElement("p");chartStatus.className="chart-empty-state";chartStatus.setAttribute("role","status");chartContainer.appendChild(chartStatus)}
+        if(chartStatus){chartStatus.hidden=false;chartStatus.textContent="Loading historical and forecast demand…"}
+        if(button){button.disabled=true;button.textContent="Generating…"}
+        info.textContent="Preparing forecasts from historical SKU demand…";metrics.textContent="";forecastResults=[];forecastPage=1;renderForecastPage();
         const p=new URLSearchParams({frequency:document.getElementById("forecastFrequency").value,horizon:document.getElementById("forecastHorizon").value});
+        const sku=document.getElementById("forecastSku").value.trim();if(sku)p.set("product_id",sku);
         const start=document.getElementById("startDate").value, end=document.getElementById("endDate").value;
         if(start)p.set("start_date",start); if(end)p.set("end_date",end);
         try {
+            // Show genuine observed demand immediately while the slower SKU
+            // forecasting request is being computed.
+            const frequency=document.getElementById("forecastFrequency").value;
+            const historyParams=new URLSearchParams();if(sku)historyParams.set("product_id",sku);if(start)historyParams.set("start_date",start);if(end)historyParams.set("end_date",end);
+            const historyResponse=await fetch(`/api/historical-demand?${historyParams}`),history=await historyResponse.json();
+            if(!historyResponse.ok)throw new Error(history.error||"Historical demand could not be loaded");
+            const actual=history.aggregations[frequency]||{labels:[],values:[]};
+            if(forecastChart)forecastChart.destroy();
+            forecastChart=createChart("forecastChart",{type:"line",data:{labels:actual.labels,datasets:[{label:"Historical actual demand",data:actual.values,borderColor:"#2563eb",backgroundColor:"rgba(37,99,235,.12)",fill:true,tension:.2}]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:180}}});
+            info.textContent=`Historical demand loaded (${actual.labels.length} ${frequency} periods). Calculating forecast…`;
             const response=await fetch(`/api/forecast?${p}`), data=await response.json();
             if(!response.ok) throw new Error(data.error || "Forecast failed");
             document.getElementById("forecastInfo").textContent=`${data.model}; trained on ${data.training_data.valid_rows} valid historical rows across ${data.training_data.sku_count} SKUs through ${data.training_data.last_training_period}.`;
@@ -730,11 +789,45 @@
             const labels=data.actual_series.labels.concat(Object.keys(byDate));
             if(forecastChart)forecastChart.destroy();
             forecastChart=createChart("forecastChart",{type:"line",data:{labels,datasets:[{label:"Historical actual demand",data:data.actual_series.values.concat(Array(Object.keys(byDate).length).fill(null)),borderColor:"#2563eb"},{label:"Forecast demand",data:Array(data.actual_series.values.length).fill(null).concat(Object.values(byDate)),borderColor:"#ea580c",borderDash:[6,4]}]},options:{responsive:true,maintainAspectRatio:false}});
-            const body=document.getElementById("forecastRows"); body.innerHTML="";
-            data.predictions.forEach(r=>{const tr=document.createElement("tr"); [r.product_id,r.date,r.predicted_demand,r.available_stock??"Unavailable",r.reorder_point??"Unavailable",r.potential_shortage?"Potential shortage":"No shortage indicated"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});body.appendChild(tr)});
-        } catch(error) { document.getElementById("forecastInfo").textContent=error.message; document.getElementById("forecastMetrics").textContent=""; }
+            forecastResults=data.predictions;forecastPage=1;renderForecastPage();
+        } catch(error) { info.textContent=error.message; metrics.textContent=""; if(chartStatus){chartStatus.hidden=false;chartStatus.textContent=error.message} }
+        finally {if(button){button.disabled=false;button.textContent="Generate Forecast"}}
     }
-    function exportForecast(){const p=new URLSearchParams({frequency:document.getElementById("forecastFrequency").value,horizon:document.getElementById("forecastHorizon").value});const s=document.getElementById("startDate").value,e=document.getElementById("endDate").value;if(s)p.set("start_date",s);if(e)p.set("end_date",e);window.location.href=`/api/forecast/export?${p}`;}
+    function exportForecast(){const p=new URLSearchParams({frequency:document.getElementById("forecastFrequency").value,horizon:document.getElementById("forecastHorizon").value});const sku=document.getElementById("forecastSku").value.trim(),s=document.getElementById("startDate").value,e=document.getElementById("endDate").value;if(sku)p.set("product_id",sku);if(s)p.set("start_date",s);if(e)p.set("end_date",e);window.location.href=`/api/forecast/export?${p}`;}
+    async function loadForecastHistory(){
+        const info=document.getElementById("forecastInfo"),frequency=document.getElementById("forecastFrequency").value;
+        const p=new URLSearchParams(),sku=document.getElementById("forecastSku").value.trim(),start=document.getElementById("startDate").value,end=document.getElementById("endDate").value;
+        if(sku)p.set("product_id",sku);if(start)p.set("start_date",start);if(end)p.set("end_date",end);
+        forecastResults=[];forecastPage=1;renderForecastPage();document.getElementById("forecastMetrics").textContent="";
+        try{
+            const response=await fetch(`/api/historical-demand?${p}`),data=await response.json();if(!response.ok)throw new Error(data.error||"Historical demand could not be loaded");
+            const actual=data.aggregations[frequency]||{labels:[],values:[]};if(forecastChart)forecastChart.destroy();
+            forecastChart=createChart("forecastChart",{type:"line",data:{labels:actual.labels,datasets:[{label:"Historical actual demand",data:actual.values,borderColor:"#2563eb",backgroundColor:"rgba(37,99,235,.12)",fill:true,tension:.2}]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:180}}});
+            info.textContent=`Historical data ready: ${actual.labels.length} ${frequency} periods. Click Generate Forecast when ready.`;
+        }catch(error){info.textContent=error.message}
+        document.getElementById("forecastComparisonInfo").textContent="Click Compare Algorithms to evaluate models on historical data.";
+        document.getElementById("forecastComparisonRows").innerHTML="<tr><td colspan='5'>Comparison has not been run.</td></tr>";
+        document.getElementById("forecastComparisonMethod").textContent="";
+        if(forecastComparisonChart){forecastComparisonChart.destroy();forecastComparisonChart=null}
+    }
+    async function loadForecastModelComparison(){
+        const p=new URLSearchParams({frequency:document.getElementById("forecastFrequency").value});
+        const sku=(document.getElementById("comparisonSku").value||document.getElementById("forecastSku").value).trim(),s=document.getElementById("startDate").value,e=document.getElementById("endDate").value;
+        if(sku)p.set("product_id",sku);if(s)p.set("start_date",s);if(e)p.set("end_date",e);
+        const info=document.getElementById("forecastComparisonInfo"),body=document.getElementById("forecastComparisonRows");
+        info.textContent="Comparing algorithms on chronological holdout data…";
+        try{
+            const response=await fetch(`/api/forecast/model-comparison?${p}`),data=await response.json();
+            if(!response.ok)throw new Error(data.error||"Model comparison failed");
+            info.textContent=`Lowest MAE: ${data.recommended_model}. ${data.eligible_sku_count} SKU(s), ${data.evaluation_periods} held-out SKU-periods; source: historical sales CSV through ${data.training_data.last_business_date||"unavailable"}.`;
+            document.getElementById("forecastComparisonMethod").textContent=`${data.evaluation_method} ${data.feature_basis} ${data.excluded_insufficient_history_skus.length?`Excluded for insufficient history: ${data.excluded_insufficient_history_skus.join(", ")}.`:""}`;
+            body.innerHTML="";
+            data.models.forEach(model=>{const tr=document.createElement("tr");[model.model,model.mae.toFixed(3),model.rmse.toFixed(3),model.r2===null?"Not meaningful":model.r2.toFixed(3),model.evaluation_periods].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td)});if(model.model===data.recommended_model)tr.className="comparison-best-model";body.appendChild(tr)});
+            if(forecastComparisonChart)forecastComparisonChart.destroy();
+            forecastComparisonChart=createChart("forecastComparisonChart",{type:"bar",data:{labels:data.models.map(x=>x.model),datasets:[{label:"MAE (lower is better)",data:data.models.map(x=>x.mae),backgroundColor:"#0d9488"},{label:"RMSE (lower is better)",data:data.models.map(x=>x.rmse),backgroundColor:"#2563eb"}]},options:{responsive:true,maintainAspectRatio:false}});
+        }catch(error){info.textContent=error.message;body.innerHTML="<tr><td colspan='5'>No model comparison is available for these filters.</td></tr>";if(forecastComparisonChart){forecastComparisonChart.destroy();forecastComparisonChart=null}}
+    }
+    function exportForecastModelComparison(){const p=new URLSearchParams({frequency:document.getElementById("forecastFrequency").value});const sku=document.getElementById("comparisonSku").value.trim(),s=document.getElementById("startDate").value,e=document.getElementById("endDate").value;if(sku)p.set("product_id",sku);if(s)p.set("start_date",s);if(e)p.set("end_date",e);window.location.href=`/api/forecast/model-comparison/export?${p}`;}
     function currentParams() {
         const p = new URLSearchParams();
         const values = {product_id: document.getElementById("productSearch").value.trim(), store_id: document.getElementById("storeSearch").value.trim(), status: document.getElementById("statusFilter").value, start_date: document.getElementById("startDate").value, end_date: document.getElementById("endDate").value};
@@ -1093,7 +1186,7 @@
 (function(){
  const main=document.querySelector('main'),nav=document.querySelector('.side nav');if(!main||!nav)return;
  const titles={overview:'Inventory Dashboard','historical-demand':'Historical Demand Analysis','predictive-forecast':'Predictive Demand Forecast','inventory-recommendations':'Intelligent Inventory Recommendations','warehouse-optimization':'Smart Warehouse Optimization','order-analytics':'Advanced Order Analytics','benchmark-history':'Benchmark History','inventory-table':'Inventory Records','inventory-risk-overview':'Inventory Risk Overview'};
- const loaders={overview:()=>Promise.all([loadSummary(),loadAnalytics()]),'historical-demand':loadHistoricalDemand,'predictive-forecast':loadForecast,'inventory-recommendations':loadRecommendations,'warehouse-optimization':loadWarehouseOptimization,'order-analytics':loadOrderAnalytics,'benchmark-history':loadBenchmarkHistory,'inventory-table':loadInventory};
+ const loaders={overview:()=>Promise.all([loadSummary(),loadAnalytics()]),'historical-demand':loadHistoricalDemand,'predictive-forecast':loadForecastHistory,'inventory-recommendations':loadRecommendations,'warehouse-optimization':loadWarehouseOptimization,'order-analytics':loadOrderAnalytics,'benchmark-history':loadBenchmarkHistory,'inventory-table':loadInventory};
  const loaded=new Set();let inflight=new Map();
  window.loadDashboardSection=function(key,force=false){const loader=loaders[key];if(!loader)return Promise.resolve();const cacheKey=key;if(!force&&loaded.has(cacheKey))return Promise.resolve();if(inflight.has(cacheKey))return inflight.get(cacheKey);const task=Promise.resolve().then(loader).then(()=>loaded.add(cacheKey)).catch(error=>console.error('Dashboard section load failed:',error)).finally(()=>inflight.delete(cacheKey));inflight.set(cacheKey,task);return task};
  window.reloadActiveDashboardSection=function(){const key=(location.hash||'#overview').slice(1);if(key==='overview')return loadAnalytics();loaded.delete(key);return window.loadDashboardSection(key,true)};
